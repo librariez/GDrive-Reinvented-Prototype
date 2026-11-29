@@ -43,6 +43,12 @@ class UploadItem {
 }
 
 class AppState extends ChangeNotifier {
+    bool audioCueEnabled = true;
+
+  void setAudioCue(bool value) {
+    audioCueEnabled = value;
+    notifyListeners();
+  }
   late List<MockFileItem> files;
   bool isGridView = false;
   int maxStorageMb = 15000;
