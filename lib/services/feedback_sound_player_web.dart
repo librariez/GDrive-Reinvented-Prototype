@@ -8,7 +8,7 @@ void initialize() {
   for (final assetName in ['chime.mp3', 'error.mp3']) {
     _players.putIfAbsent(assetName, () {
       final audio = web.HTMLAudioElement()
-        ..src = Uri.base.resolve('assets/assets/$assetName').toString()
+        ..src = Uri.base.resolve('assets/lib/assets/$assetName').toString()
         ..preload = 'auto';
       audio.load();
       return audio;
@@ -18,15 +18,24 @@ void initialize() {
 
 Future<void> prime() async {
   initialize();
-  final audio = _players['chime.mp3']!
-    ..muted = true
-    ..currentTime = 0;
-  final playback = audio.play().toDart;
-  await playback;
-  audio
-    ..pause()
-    ..currentTime = 0
-    ..muted = false;
+  final players = _players.values.toList();
+  final pendingPlays = players.map((audio) {
+    audio
+      ..muted = true
+      ..currentTime = 0;
+    return audio.play().toDart;
+  }).toList();
+
+  try {
+    await Future.wait(pendingPlays);
+  } finally {
+    for (final audio in players) {
+      audio
+        ..pause()
+        ..currentTime = 0
+        ..muted = false;
+    }
+  }
 }
 
 Future<void> play(String assetName) async {
@@ -36,6 +45,7 @@ Future<void> play(String assetName) async {
     throw ArgumentError.value(assetName, 'assetName', 'Unknown feedback sound');
   }
   audio
+    ..pause()
     ..muted = false
     ..currentTime = 0;
   await audio.play().toDart;

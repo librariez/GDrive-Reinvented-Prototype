@@ -18,7 +18,7 @@ class FeedbackSound {
     try {
       await sound_player.prime();
       _isPrepared = true;
-    } on Exception catch (error, stackTrace) {
+    } catch (error, stackTrace) {
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: error,
@@ -34,9 +34,8 @@ class FeedbackSound {
 
   static Future<void> play({bool success = true}) async {
     try {
-      final playback = sound_player.play(success ? 'chime.mp3' : 'error.mp3');
-      await playback;
-    } on Exception catch (error, stackTrace) {
+      await sound_player.play(success ? 'chime.mp3' : 'error.mp3');
+    } catch (error, stackTrace) {
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: error,

@@ -180,92 +180,96 @@ class _UploadsPageState extends State<UploadsPage> {
                             UploadStatus.completed => 'Completed',
                           };
 
-                          return ListTile(
-                            tileColor: Colors.white,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 4,
-                            ),
-                            leading: isDone
-                                ? Icon(
-                                    Icons.insert_drive_file_outlined,
-                                    color: color,
-                                  )
-                                : SizedBox(
-                                    width: 44,
-                                    height: 44,
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        CircularProgressIndicator(
-                                          value: item.progress,
-                                          strokeWidth: 3.5,
-                                          color: color,
-                                          backgroundColor: Colors.grey.shade200,
-                                        ),
-                                        Text(
-                                          '${item.percent}%',
-                                          style: const TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
+                          return Material(
+                            color: Colors.white,
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 4,
+                              ),
+                              leading: isDone
+                                  ? Icon(
+                                      Icons.insert_drive_file_outlined,
+                                      color: color,
+                                    )
+                                  : SizedBox(
+                                      width: 44,
+                                      height: 44,
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          CircularProgressIndicator(
+                                            value: item.progress,
+                                            strokeWidth: 3.5,
+                                            color: color,
+                                            backgroundColor:
+                                                Colors.grey.shade200,
                                           ),
-                                        ),
-                                      ],
+                                          Text(
+                                            '${item.percent}%',
+                                            style: const TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                            title: Text(
-                              item.fileName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
+                              title: Text(
+                                item.fileName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
-                            subtitle: Text(
-                              isDone
-                                  ? '${item.sizeMb} MB uploaded'
-                                  : item.errorReason ??
-                                        (item.status == UploadStatus.uploading
-                                            ? 'Less than a minute remaining • ${item.sizeMb} MB'
-                                            : '$statusLabel • ${item.sizeMb} MB'),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isError ? color : Colors.black87,
+                              subtitle: Text(
+                                isDone
+                                    ? '${item.sizeMb} MB uploaded'
+                                    : item.errorReason ??
+                                          (item.status == UploadStatus.uploading
+                                              ? 'Less than a minute remaining • ${item.sizeMb} MB'
+                                              : '$statusLabel • ${item.sizeMb} MB'),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isError ? color : Colors.black87,
+                                ),
                               ),
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (isError)
-                                  IconButton(
-                                    tooltip: 'Retry',
-                                    icon: const Icon(Icons.refresh),
-                                    color: color,
-                                    onPressed: () =>
-                                        appState.retryUpload(item.id),
-                                  )
-                                else if (item.status == UploadStatus.uploading)
-                                  IconButton(
-                                    tooltip: 'Pause',
-                                    icon: const Icon(Icons.pause),
-                                    onPressed: () =>
-                                        appState.pauseUpload(item.id),
-                                  )
-                                else if (item.status == UploadStatus.paused)
-                                  IconButton(
-                                    tooltip: 'Resume',
-                                    icon: const Icon(Icons.play_arrow),
-                                    onPressed: () =>
-                                        appState.resumeUpload(item.id),
-                                  ),
-                                if (!isDone)
-                                  IconButton(
-                                    tooltip: 'Cancel',
-                                    icon: const Icon(Icons.close),
-                                    onPressed: () =>
-                                        appState.cancelUpload(item.id),
-                                  ),
-                              ],
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (isError)
+                                    IconButton(
+                                      tooltip: 'Retry',
+                                      icon: const Icon(Icons.refresh),
+                                      color: color,
+                                      onPressed: () =>
+                                          appState.retryUpload(item.id),
+                                    )
+                                  else if (item.status ==
+                                      UploadStatus.uploading)
+                                    IconButton(
+                                      tooltip: 'Pause',
+                                      icon: const Icon(Icons.pause),
+                                      onPressed: () =>
+                                          appState.pauseUpload(item.id),
+                                    )
+                                  else if (item.status == UploadStatus.paused)
+                                    IconButton(
+                                      tooltip: 'Resume',
+                                      icon: const Icon(Icons.play_arrow),
+                                      onPressed: () =>
+                                          appState.resumeUpload(item.id),
+                                    ),
+                                  if (!isDone)
+                                    IconButton(
+                                      tooltip: 'Cancel',
+                                      icon: const Icon(Icons.close),
+                                      onPressed: () =>
+                                          appState.cancelUpload(item.id),
+                                    ),
+                                ],
+                              ),
                             ),
                           );
                         },

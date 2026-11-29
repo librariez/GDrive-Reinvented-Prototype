@@ -1,6 +1,6 @@
 import 'package:audioplayers/audioplayers.dart';
 
-final AudioPlayer _player = AudioPlayer();
+final AudioPlayer _player = AudioPlayer()..audioCache.prefix = 'lib/assets/';
 final Future<void> _releaseModeReady = _player.setReleaseMode(ReleaseMode.stop);
 
 void initialize() {}

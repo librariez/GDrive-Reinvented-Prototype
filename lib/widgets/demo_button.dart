@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../flows/shared_link_flow.dart';
 import '../mockfile/app_state.dart';
+import '../services/feedback_sound.dart';
 
 class DemoButton extends StatefulWidget {
   const DemoButton({super.key, this.onExpandedChanged, this.navigatorKey});
@@ -133,6 +134,17 @@ class _DemoButtonState extends State<DemoButton> {
                         ),
                         icon: const Icon(Icons.link),
                         label: const Text('Simulate opening a shared link'),
+                      ),
+                      const Divider(),
+                      TextButton.icon(
+                        onPressed: () => FeedbackSound.play(success: true),
+                        icon: const Icon(Icons.volume_up),
+                        label: const Text('Test Sound (Chime)'),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => FeedbackSound.play(success: false),
+                        icon: const Icon(Icons.error_outline),
+                        label: const Text('Test Sound (Error)'),
                       ),
                       const Divider(),
                       Padding(
