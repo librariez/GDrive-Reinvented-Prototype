@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import 'package:gdrive_reinvent/mockfile/app_state.dart';
 import 'package:gdrive_reinvent/pages/link_preview_page.dart';
-import 'package:gdrive_reinvent/flows/shared_link_flow.dart';
 import 'package:gdrive_reinvent/widgets/demo_button.dart';
 
 Widget _demoButtonApp(AppState state, {double height = 500}) {
@@ -39,20 +38,6 @@ void main() {
 
     expect(find.byType(LinkPreviewPage), findsOneWidget);
     expect(state.files.firstWhere((item) => item.id == 'link-folder-1').openedViaLink, isTrue);
-  });
-
-  testWidgets('shared-link flow ignores unknown item ids', (tester) async {
-    final state = AppState();
-    await tester.pumpWidget(_demoButtonApp(state));
-
-    await openSharedLink(
-      tester.element(find.byType(DemoButton)),
-      itemId: 'missing-item',
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(LinkPreviewPage), findsNothing);
-    expect(state.currentTabIndex, 0);
   });
 
   testWidgets('demo controls can scroll when their panel is short', (

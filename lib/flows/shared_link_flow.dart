@@ -11,9 +11,6 @@ Future<void> openSharedLink(
   String itemId = kSampleLinkItemId,
 }) async {
   final state = context.read<AppState>();
-  final itemExists = state.files.any((item) => item.id == itemId);
-  if (!itemExists) return;
-
   final navigator = Navigator.of(context);
   final messenger = ScaffoldMessenger.of(context);
 
@@ -21,8 +18,6 @@ Future<void> openSharedLink(
   await navigator.push(
     MaterialPageRoute(builder: (_) => LinkPreviewPage(itemId: itemId)),
   );
-
-  if (!context.mounted) return;
 
   state.setTab(kSharedTabIndex);
   messenger

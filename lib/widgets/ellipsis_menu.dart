@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../mockfile/app_state.dart';
 import '../mockfile/mock_file_item.dart';
-import '../mockfile/mock_docs_item.dart';
 
 enum MenuSource { files, recents, home, shared }
 
@@ -49,7 +48,7 @@ Future<void> showItemActionsSheet(
           // File name and icon header
           ListTile(
             leading: item.type == 'docs'
-                ? MockDocs.fileIcon
+                ? Image.asset('lib/assets/docs.png', width: 24, height: 24)
                 : Icon(
                     item.type == 'folder'
                         ? Icons.folder
@@ -122,7 +121,7 @@ Future<void> showItemActionsSheet(
                 showDialog<void>(
                   context: context,
                   builder: (dialogContext) => AlertDialog(
-                    title: Text('${item.name}'),
+                    title: Text(item.name),
                     content: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,6 +157,9 @@ Future<void> showItemActionsSheet(
               subtitle: Text('Free ${item.sizeMb} MB'),
               onTap: () {
                 Navigator.pop(sheetContext);
+                final originalIndex = state.files.indexWhere(
+                  (file) => file.id == item.id,
+                );
                 state.deleteFile(item.id);
                 messenger
                   ..clearSnackBars()
@@ -167,8 +169,13 @@ Future<void> showItemActionsSheet(
                         'Deleted "${item.name}" (${item.sizeMb} MB freed)',
                       ),
                       action: SnackBarAction(
-                        label: 'OK',
-                        onPressed: () => messenger.hideCurrentSnackBar(),
+                        label: 'Undo',
+                        onPressed: () {
+                          state.restoreDeletedFile(
+                            item,
+                            originalIndex < 0 ? 0 : originalIndex,
+                          );
+                        },
                       ),
                     ),
                   );

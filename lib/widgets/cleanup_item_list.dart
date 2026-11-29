@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import 'file_gesture_detector.dart';
 import '../mockfile/app_state.dart';
 import '../mockfile/mock_file_item.dart';
 import 'ellipsis_menu.dart';
+import 'file_gesture_detector.dart';
 import '../theme/app_theme.dart';
 
 class CleanupItemList extends StatelessWidget {
@@ -36,13 +36,17 @@ class CleanupItemList extends StatelessWidget {
       );
     }
 
-    Widget cardFor(MockFileItem item) => FileGestureDetector(
-      item: item,
-      isGridView: isGrid,
-      onMore: source == null
+    Widget cardFor(MockFileItem item) {
+      final onMore = source == null
           ? null
-          : () => showItemActionsSheet(context, item, source!),
-    );
+          : () => showItemActionsSheet(context, item, source!);
+
+      return FileGestureDetector(
+        item: item,
+        isGridView: isGrid,
+        onMore: onMore,
+      );
+    }
 
     if (isGrid) {
       return GridView.builder(
