@@ -42,6 +42,50 @@ class _DemoButtonState extends State<DemoButton> {
     );
   }
 
+  Future<void> _showSharedLinkDialog(BuildContext context) async {
+    final itemId = kSampleLinkItemId;
+    final link = sharedLinkUriFor(itemId);
+    final navigationContext = widget.navigatorKey?.currentContext ?? context;
+    final navigator = Navigator.of(navigationContext);
+    final messenger = ScaffoldMessenger.of(navigationContext);
+
+    await showDialog<void>(
+      context: navigationContext,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Share link'),
+        content: SelectableText(link.toString()),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              try {
+                await Clipboard.setData(ClipboardData(text: link.toString()));
+              } catch (error) {
+                messenger.showSnackBar(
+                  SnackBar(content: Text('Could not copy link: $error')),
+                );
+                return;
+              }
+
+              if (!dialogContext.mounted) return;
+              navigator.pop();
+              messenger.showSnackBar(
+                const SnackBar(content: Text('Link copied')),
+              );
+            },
+            child: const Text('Copy link'),
+          ),
+          FilledButton(
+            onPressed: () {
+              navigator.pop();
+              openSharedLink(navigationContext, itemId: itemId);
+            },
+            child: const Text('Open in app'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isMinimized) {
@@ -129,11 +173,9 @@ class _DemoButtonState extends State<DemoButton> {
                         label: const Text('Reset Data'),
                       ),
                       TextButton.icon(
-                        onPressed: () => openSharedLink(
-                          widget.navigatorKey?.currentContext ?? context,
-                        ),
+                        onPressed: () => _showSharedLinkDialog(context),
                         icon: const Icon(Icons.link),
-                        label: const Text('Simulate opening a shared link'),
+                        label: const Text('Generate shared link'),
                       ),
                       const Divider(),
                       TextButton.icon(

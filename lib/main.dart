@@ -13,6 +13,7 @@ import 'pages/uploads.dart';
 import 'mockfile/app_state.dart';
 import '../upload_picker/widgets/add_fab.dart';
 import 'services/feedback_sound.dart';
+import 'flows/shared_link_flow.dart';
 
 void main() {
   FeedbackSound.initialize();
@@ -33,11 +34,12 @@ class GDrive extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       navigatorKey: _navigatorKey,
+      onGenerateRoute: sharedLinkRoute,
+      home: const Page(),
       builder: (_, child) => _DemoButtonOverlay(
         navigatorKey: _navigatorKey,
         child: child ?? const SizedBox.shrink(),
       ),
-      home: const Page(),
     );
   }
 }

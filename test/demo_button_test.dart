@@ -4,19 +4,17 @@ import 'package:provider/provider.dart';
 
 import 'package:gdrive_reinvent/mockfile/app_state.dart';
 import 'package:gdrive_reinvent/pages/link_preview_page.dart';
+import 'package:gdrive_reinvent/flows/shared_link_flow.dart';
 import 'package:gdrive_reinvent/widgets/demo_button.dart';
 
 Widget _demoButtonApp(AppState state, {double height = 500}) {
   return ChangeNotifierProvider<AppState>.value(
     value: state,
     child: MaterialApp(
+      onGenerateRoute: sharedLinkRoute,
       home: Scaffold(
         body: Center(
-          child: SizedBox(
-            width: 360,
-            height: height,
-            child: DemoButton(),
-          ),
+          child: SizedBox(width: 360, height: height, child: DemoButton()),
         ),
       ),
     ),
@@ -32,12 +30,65 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Simulate opening a shared link'));
-    await tester.tap(find.text('Simulate opening a shared link'));
+    await tester.ensureVisible(find.text('Generate shared link'));
+    await tester.tap(find.text('Generate shared link'));
+    await tester.pumpAndSettle();
+
+    final sharedLink = tester.widget<SelectableText>(
+      find.byType(SelectableText),
+    );
+    expect(
+      sharedLink.data,
+      contains('#${sharedLinkRouteFor(kSampleLinkItemId)}'),
+    );
+
+    await tester.tap(find.text('Open in app'));
     await tester.pumpAndSettle();
 
     expect(find.byType(LinkPreviewPage), findsOneWidget);
-    expect(state.files.firstWhere((item) => item.id == 'link-folder-1').openedViaLink, isTrue);
+    expect(
+      state.files
+          .firstWhere((item) => item.id == 'link-folder-1')
+          .openedViaLink,
+      isTrue,
+    );
+  });
+
+  test('shared link URL contains a routable item link', () {
+    final link = sharedLinkUriFor(
+      kSampleLinkItemId,
+      baseUri: Uri.parse('https://drive.example/app/'),
+    );
+
+    expect(link.toString(), 'https://drive.example/app/#/share/link-folder-1');
+    expect(sharedLinkItemIdFromRoute(link.fragment), kSampleLinkItemId);
+  });
+
+  testWidgets('a deep-link route opens the shared item on app launch', (
+    tester,
+  ) async {
+    final state = AppState();
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          initialRoute: sharedLinkRouteFor(kSampleLinkItemId),
+          onGenerateRoute: sharedLinkRoute,
+          home: const SizedBox.shrink(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LinkPreviewPage), findsOneWidget);
+    expect(
+      state.files
+          .firstWhere((item) => item.id == kSampleLinkItemId)
+          .openedViaLink,
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('demo controls can scroll when their panel is short', (
