@@ -7,9 +7,9 @@ import 'mock_file_item.dart';
 enum UploadStatus {
   queued,
   uploading,
-  paused,        // Manual pause (optional task)
+  paused, // Manual pause (optional task)
   pausedOffline, // Wi-Fi dropped mid-upload
-  failed,        // Storage full error
+  failed, // Storage full error
   completed,
 }
 
@@ -43,12 +43,13 @@ class UploadItem {
 }
 
 class AppState extends ChangeNotifier {
-    bool audioCueEnabled = true;
+  bool audioCueEnabled = true;
 
   void setAudioCue(bool value) {
     audioCueEnabled = value;
     notifyListeners();
   }
+
   late List<MockFileItem> files;
   bool isGridView = false;
   int maxStorageMb = 15000;
@@ -58,7 +59,6 @@ class AppState extends ChangeNotifier {
   int currentTabIndex = 0;
   bool showHiddenShared = false;
   final List<UploadItem> uploadQueue = [];
-
 
   AppState() {
     files = _seed();
@@ -237,7 +237,7 @@ class AppState extends ChangeNotifier {
     item.isRecent = true;
     notifyListeners();
   }
-  //not yet connected
+
   void deleteFile(String id) {
     final index = files.indexWhere((item) => item.id == id);
     if (index == -1) return;
@@ -247,18 +247,25 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void restoreDeletedFile(MockFileItem item, int index) {
+    if (files.any((file) => file.id == item.id)) return;
+    final safeIndex = index.clamp(0, files.length).toInt();
+    files.insert(safeIndex, item);
+    usedStorageMb = (usedStorageMb + item.sizeMb).clamp(0, maxStorageMb);
+    notifyListeners();
+  }
+
   void setStorageNearFull() {
     usedStorageMb = 14900;
     notifyListeners();
   }
-
 
   @override
   void dispose() {
     _activeTimer?.cancel();
     super.dispose();
   }
-  
+
   List<UploadItem> get visibleQueueItems =>
       uploadQueue.where((item) => item.isActiveInQueue).toList();
 
@@ -344,8 +351,8 @@ class AppState extends ChangeNotifier {
           final fileType = lower.endsWith('.doc') || lower.endsWith('.docx')
               ? 'docs'
               : (lower.endsWith('.jpg') || lower.endsWith('.png'))
-                  ? 'image'
-                  : 'file';
+              ? 'image'
+              : 'file';
           addFile(
             name: item.fileName,
             type: fileType,

@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../widgets/shared_link_card.dart';
 import '../widgets/cleanup_item_list.dart';
-import '../widgets/item_actions_sheet.dart';
+import '../widgets/ellipsis_menu.dart';
 import '../mockfile/app_state.dart';
 
 class SharedPage extends StatelessWidget {

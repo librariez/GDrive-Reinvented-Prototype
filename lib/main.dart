@@ -5,11 +5,12 @@ import 'package:provider/provider.dart';
 
 import 'widgets/upload_feedback_listener.dart';
 import 'widgets/upload_status_banner.dart';
-import 'screens/history_screen.dart';
+import 'pages/history.dart';
 import 'theme/app_theme.dart';
 import 'pages/files.dart';
 import 'pages/home.dart';
 import 'pages/shared.dart';
+import 'pages/recent.dart';
 import 'pages/uploads.dart';
 import 'mockfile/app_state.dart';
 
@@ -68,7 +69,6 @@ class _PageState extends State<Page> {
 
         return Stack(
           children: [
-            // KATHLEEN: listens for upload completed/failed and shows snackbar + sound
             UploadFeedbackListener(
               onViewHistory: () => Navigator.push(
                 context,
@@ -210,16 +210,16 @@ class _PageState extends State<Page> {
                       ),
                       Divider(color: Color(0xFF18171C)),
                       ListTile(
-                        leading: const Icon(Icons.upload),
-                        title: const Text('Uploads'),
+                        leading: const Icon(Icons.schedule),
+                        title: const Text('Recent'),
                         onTap: () {
                           Navigator.pop(context);
                           Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (_) => Scaffold(
-                                appBar: AppBar(title: const Text('Uploads')),
-                                body: UploadsPage(appState: state),
+                                appBar: AppBar(title: const Text('Recents')),
+                                body: RecentPage(appState: state),
                               ),
                             ),
                           );
@@ -241,7 +241,6 @@ class _PageState extends State<Page> {
                           );
                         },
                       ),
-                      // KATHLEEN: History + audio cue toggle
                       ListTile(
                         leading: const Icon(Icons.history),
                         title: const Text('History'),
@@ -281,7 +280,6 @@ class _PageState extends State<Page> {
                         );
                       },
                     ),
-                    // KATHLEEN: completed / unsuccessful summary banner
                     UploadStatusBanner(
                       onOpenHistory: () => Navigator.push(
                         context,
@@ -334,9 +332,7 @@ class _PageState extends State<Page> {
                         (left + details.delta.dx)
                             .clamp(0.0, maxLeft)
                             .toDouble(),
-                        (top + details.delta.dy)
-                            .clamp(0.0, maxTop)
-                            .toDouble(),
+                        (top + details.delta.dy).clamp(0.0, maxTop).toDouble(),
                       );
                     });
                   },

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../mockfile/app_state.dart';
 import '../widgets/cleanup_item_list.dart';
+import '../widgets/ellipsis_menu.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -14,6 +15,7 @@ class HomePage extends StatelessWidget {
 
     return CleanupItemList(
       items: items,
+      source: MenuSource.home,
       emptyMessage: 'No files',
       crossAxisCount: 1,
     );

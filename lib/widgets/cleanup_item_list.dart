@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../mockfile/app_state.dart';
-import '../mockfile/filecard.dart';
 import '../mockfile/mock_file_item.dart';
-import 'item_actions_sheet.dart';
+import 'ellipsis_menu.dart';
+import 'file_gesture_detector.dart';
 import '../theme/app_theme.dart';
 
 class CleanupItemList extends StatelessWidget {
@@ -26,7 +26,6 @@ class CleanupItemList extends StatelessWidget {
     final scheme = AppTheme.lightTheme.colorScheme;
     final textTheme = AppTheme.lightTheme.textTheme;
     final isGrid = context.watch<AppState>().isGridView;
-    
 
     if (items.isEmpty) {
       return Center(
@@ -37,13 +36,17 @@ class CleanupItemList extends StatelessWidget {
       );
     }
 
-    Widget cardFor(MockFileItem item) => FileCard(
-      item: item,
-      isGridView: isGrid,
-      onMore: source == null
+    Widget cardFor(MockFileItem item) {
+      final onMore = source == null
           ? null
-          : () => showItemActionsSheet(context, item, source!),
-    );
+          : () => showItemActionsSheet(context, item, source!);
+
+      return FileGestureDetector(
+        item: item,
+        isGridView: isGrid,
+        onMore: onMore,
+      );
+    }
 
     if (isGrid) {
       return GridView.builder(
