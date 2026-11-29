@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/upload_picker/utils/filename_utils.dart';
+import 'package:gdrive_reinvent/upload_picker/utils/filename_utils.dart';
 
 void main() {
   test('returns same name when free', () {
