@@ -72,7 +72,7 @@ class _DemoButtonState extends State<DemoButton> {
                         ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
-                          value: selectedType,
+                          initialValue: selectedType,
                           isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'File Type',
@@ -244,6 +244,40 @@ class _DemoButtonState extends State<DemoButton> {
                         onPressed: () => openSharedLink(context),
                         icon: const Icon(Icons.link),
                         label: const Text('Simulate opening a shared link'),
+                      ),
+                      const Divider(),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        child: Text(
+                          'Storage: ${appState.usedStorageMb} / ${appState.maxStorageMb} MB',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () {
+                          context.read<AppState>().enqueueUpload(
+                            fileName: 'HCI_Prototype_Report.pdf',
+                            sizeMb: 15,
+                          );
+                        },
+                        icon: const Icon(Icons.upload_file),
+                        label: const Text('Upload Normal File (15 MB)'),
+                      ),
+                      TextButton.icon(
+                        onPressed: () {
+                          context.read<AppState>().enqueueUpload(
+                            fileName: 'Demo_Video_4K.mp4',
+                            sizeMb: 150,
+                          );
+                        },
+                        icon: const Icon(Icons.video_file_outlined),
+                        label: const Text('Upload Large File (150 MB)'),
                       ),
                     ],
                   ),

@@ -4,6 +4,44 @@ import 'package:flutter/foundation.dart';
 
 import 'mock_file_item.dart';
 
+enum UploadStatus {
+  queued,
+  uploading,
+  paused,        // Manual pause (optional task)
+  pausedOffline, // Wi-Fi dropped mid-upload
+  failed,        // Storage full error
+  completed,
+}
+
+class UploadItem {
+  final String id;
+  final String fileName;
+  final int sizeMb;
+  double progress; // 0.0 to 1.0
+  UploadStatus status;
+  String? errorReason;
+
+  UploadItem({
+    required this.id,
+    required this.fileName,
+    required this.sizeMb,
+    this.progress = 0.0,
+    this.status = UploadStatus.queued,
+    this.errorReason,
+  });
+
+  /// Converts 0.0–1.0 progress into 0–100 for circular rings and error messages
+  int get percent => (progress * 100).round();
+
+  /// Determines whether the item should stay visible in the queue banner & list
+  bool get isActiveInQueue =>
+      status == UploadStatus.queued ||
+      status == UploadStatus.uploading ||
+      status == UploadStatus.paused ||
+      status == UploadStatus.pausedOffline ||
+      status == UploadStatus.failed;
+}
+
 class AppState extends ChangeNotifier {
   late List<MockFileItem> files;
   bool isGridView = false;
@@ -13,6 +51,8 @@ class AppState extends ChangeNotifier {
   Timer? _activeTimer;
   int currentTabIndex = 0;
   bool showHiddenShared = false;
+  final List<UploadItem> uploadQueue = [];
+
 
   AppState() {
     files = _seed();
@@ -113,6 +153,7 @@ class AppState extends ChangeNotifier {
     isWifiConnected = true;
     showHiddenShared = false;
     currentTabIndex = 0;
+    uploadQueue.clear();
     isGridView = false;
     notifyListeners();
   }
@@ -205,14 +246,170 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setWifiConnected(bool value) {
-    isWifiConnected = value;
-    notifyListeners();
-  }
 
   @override
   void dispose() {
     _activeTimer?.cancel();
     super.dispose();
+  }
+  
+  List<UploadItem> get visibleQueueItems =>
+      uploadQueue.where((item) => item.isActiveInQueue).toList();
+
+  int get activeUploadingCount =>
+      uploadQueue.where((item) => item.status == UploadStatus.uploading).length;
+
+  /// Adds a new file to the queue and starts uploading immediately
+  void enqueueUpload({required String fileName, required int sizeMb}) {
+    final item = UploadItem(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      fileName: fileName,
+      sizeMb: sizeMb,
+    );
+    uploadQueue.insert(0, item);
+    startOrTickUpload(item);
+    notifyListeners();
+  }
+
+  /// Task 2, 3 & 4: Validates Wi-Fi & storage capacity, then starts _activeTimer
+  void startOrTickUpload(UploadItem item) {
+    // Wi-Fi check
+    if (!isWifiConnected) {
+      item.status = UploadStatus.pausedOffline;
+      item.errorReason = 'No Wi-Fi — progress saved at ${item.percent}%';
+      notifyListeners();
+      return;
+    }
+
+    // Full Memory check (preserves item.progress)
+    if (usedStorageMb + item.sizeMb > maxStorageMb) {
+      item.status = UploadStatus.failed;
+      item.errorReason =
+          'Upload failed — Storage full ($usedStorageMb/$maxStorageMb MB)';
+      notifyListeners();
+      return;
+    }
+
+    item.status = UploadStatus.uploading;
+    item.errorReason = null;
+    _ensureTimerRunning();
+  }
+
+  void _ensureTimerRunning() {
+    if (_activeTimer != null && _activeTimer!.isActive) return;
+
+    // +0.12 every 500ms takes ~4.2 seconds from 0% to 100%
+    _activeTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) {
+      final uploadingItems = uploadQueue
+          .where((item) => item.status == UploadStatus.uploading)
+          .toList();
+
+      if (uploadingItems.isEmpty) {
+        timer.cancel();
+        return;
+      }
+
+      // Check Wi-Fi on every tick
+      if (!isWifiConnected) {
+        for (final item in uploadingItems) {
+          item.status = UploadStatus.pausedOffline;
+          item.errorReason = 'No Wi-Fi — progress saved at ${item.percent}%';
+        }
+        timer.cancel();
+        notifyListeners();
+        return;
+      }
+
+      for (final item in uploadingItems) {
+        // Re-check storage capacity during upload
+        if (usedStorageMb + item.sizeMb > maxStorageMb) {
+          item.status = UploadStatus.failed;
+          item.errorReason =
+              'Upload failed — Storage full ($usedStorageMb/$maxStorageMb MB)';
+          continue;
+        }
+
+        item.progress = (item.progress + 0.12).clamp(0.0, 1.0);
+
+        if (item.progress >= 1.0) {
+          item.status = UploadStatus.completed;
+          item.errorReason = null;
+          final lower = item.fileName.toLowerCase();
+          final fileType = lower.endsWith('.doc') || lower.endsWith('.docx')
+              ? 'docs'
+              : (lower.endsWith('.jpg') || lower.endsWith('.png'))
+                  ? 'image'
+                  : 'file';
+          addFile(
+            name: item.fileName,
+            type: fileType,
+            sizeMb: item.sizeMb,
+            isShared: false,
+          );
+        }
+      }
+
+      notifyListeners();
+    });
+  }
+
+  /// Task 4: Immediately pauses active uploads when Wi-Fi is toggled off
+  void setWifiConnected(bool connected) {
+    isWifiConnected = connected;
+
+    if (!connected) {
+      for (final item in uploadQueue) {
+        if (item.status == UploadStatus.uploading ||
+            item.status == UploadStatus.queued) {
+          item.status = UploadStatus.pausedOffline;
+          item.errorReason = 'No Wi-Fi — progress saved at ${item.percent}%';
+        }
+      }
+      _activeTimer?.cancel();
+    }
+    notifyListeners();
+  }
+
+  /// Task 5: Re-verifies Wi-Fi & storage, then resumes from saved progress
+  void retryUpload(String id) {
+    final index = uploadQueue.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+
+    startOrTickUpload(uploadQueue[index]);
+    notifyListeners();
+  }
+
+  /// Task 1: Cancels and removes an item from the upload queue
+  void cancelUpload(String id) {
+    uploadQueue.removeWhere((item) => item.id == id);
+    if (activeUploadingCount == 0) {
+      _activeTimer?.cancel();
+    }
+    notifyListeners();
+  }
+
+  /// Task 6 (Optional): Manual per-item Pause & Resume
+  void pauseUpload(String id) {
+    final index = uploadQueue.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+
+    final item = uploadQueue[index];
+    if (item.status == UploadStatus.uploading) {
+      item.status = UploadStatus.paused;
+      item.errorReason = 'Paused at ${item.percent}%';
+      if (activeUploadingCount == 0) _activeTimer?.cancel();
+      notifyListeners();
+    }
+  }
+
+  void resumeUpload(String id) {
+    final index = uploadQueue.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+
+    final item = uploadQueue[index];
+    if (item.status == UploadStatus.paused) {
+      startOrTickUpload(item);
+      notifyListeners();
+    }
   }
 }
