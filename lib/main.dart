@@ -12,6 +12,7 @@ import 'pages/shared.dart';
 import 'pages/uploads.dart';
 import 'mockfile/app_state.dart';
 import '../upload_picker/widgets/add_fab.dart';
+import '../widgets/storage_bar.dart';
 import 'services/feedback_sound.dart';
 import 'flows/shared_link_flow.dart';
 
@@ -287,8 +288,10 @@ class Page extends StatelessWidget {
                 value: state.audioCueEnabled,
                 onChanged: state.setAudioCue,
               ),
+            const StorageBar(),
             ],
           ),
+          
         ),
         //upload file button
         floatingActionButton: AddFab(),
