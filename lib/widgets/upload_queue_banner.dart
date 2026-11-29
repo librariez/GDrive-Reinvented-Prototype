@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../mockfile/app_state.dart';
 
+
 class UploadQueueBanner extends StatelessWidget {
   final AppState appState;
   final VoidCallback onTapViewQueue;
@@ -122,6 +123,7 @@ class UploadQueueBanner extends StatelessWidget {
                     icon: const Icon(Icons.close),
                     onPressed: () => appState.cancelUpload(current.id),
                   ),
+                  
                 ],
               ),
             ),

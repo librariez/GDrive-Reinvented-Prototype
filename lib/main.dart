@@ -5,16 +5,17 @@ import 'package:provider/provider.dart';
 
 import 'widgets/upload_feedback_listener.dart';
 import 'widgets/upload_status_banner.dart';
-import 'pages/history.dart';
 import 'theme/app_theme.dart';
 import 'pages/files.dart';
 import 'pages/home.dart';
 import 'pages/shared.dart';
-import 'pages/recent.dart';
 import 'pages/uploads.dart';
 import 'mockfile/app_state.dart';
+import '../upload_picker/widgets/add_fab.dart';
+import 'services/feedback_sound.dart';
 
 void main() {
+  FeedbackSound.initialize();
   runApp(
     ChangeNotifierProvider(create: (_) => AppState(), child: const GDrive()),
   );
@@ -23,34 +24,40 @@ void main() {
 class GDrive extends StatelessWidget {
   const GDrive({super.key});
 
+  static final _navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Gdrive Reinvented',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      navigatorKey: _navigatorKey,
+      builder: (_, child) => _DemoButtonOverlay(
+        navigatorKey: _navigatorKey,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: const Page(),
     );
   }
 }
 
-class Page extends StatefulWidget {
-  const Page({super.key});
+class _DemoButtonOverlay extends StatefulWidget {
+  const _DemoButtonOverlay({required this.navigatorKey, required this.child});
+
+  final Widget child;
+  final GlobalKey<NavigatorState> navigatorKey;
 
   @override
-  State<Page> createState() => _PageState();
+  State<_DemoButtonOverlay> createState() => _DemoButtonOverlayState();
 }
 
-class _PageState extends State<Page> {
-  late Offset _demoButtonOffset = const Offset(20, 52);
-  late bool _demoButtonExpanded = false;
+class _DemoButtonOverlayState extends State<_DemoButtonOverlay> {
+  Offset _demoButtonOffset = const Offset(20, 52);
+  bool _demoButtonExpanded = false;
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
-    final scheme = AppTheme.lightTheme.colorScheme;
-    final isGrid = state.isGridView;
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final buttonWidth = _demoButtonExpanded
@@ -68,280 +75,38 @@ class _PageState extends State<Page> {
         final top = _demoButtonOffset.dy.clamp(0.0, maxTop).toDouble();
 
         return Stack(
+          fit: StackFit.expand,
           children: [
-            UploadFeedbackListener(
-              onViewHistory: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const HistoryScreen()),
-              ),
-              child: Scaffold(
-                appBar: AppBar(
-                  leading: Builder(
-                    builder: (context) {
-                      return IconButton(
-                        icon: const Icon(Icons.menu),
-                        onPressed: () {
-                          Scaffold.of(context).openDrawer();
-                        },
-                      );
-                    },
-                  ),
-                  actions: [
-                    Material(
-                      child: Ink(
-                        width: 55,
-                        height: 40,
-                        decoration: ShapeDecoration(
-                          color: !isGrid
-                              ? scheme.tertiaryContainer
-                              : scheme.secondaryContainer,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadiusGeometry.only(
-                              topLeft: Radius.circular(100),
-                              topRight: Radius.circular(20),
-                              bottomLeft: Radius.circular(100),
-                              bottomRight: Radius.circular(20),
-                            ),
-                          ),
-                        ),
-                        child: IconButton(
-                          tooltip: 'List',
-                          icon: Icon(
-                            color: !isGrid ? scheme.surface : scheme.onSurface,
-                            Icons.list,
-                            size: 25,
-                          ),
-                          onPressed: () {
-                            state.setGridView(false);
-                          },
-                        ),
-                      ),
-                    ),
-                    Padding(padding: EdgeInsetsGeometry.all(2.5)),
-                    Material(
-                      child: Ink(
-                        width: 55,
-                        height: 40,
-                        decoration: ShapeDecoration(
-                          color: isGrid
-                              ? scheme.tertiaryContainer
-                              : scheme.secondaryContainer,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadiusGeometry.only(
-                              topLeft: Radius.circular(20),
-                              topRight: Radius.circular(100),
-                              bottomLeft: Radius.circular(20),
-                              bottomRight: Radius.circular(100),
-                            ),
-                          ),
-                        ),
-                        child: IconButton(
-                          tooltip: 'Grid',
-                          icon: Icon(
-                            color: isGrid ? scheme.surface : scheme.onSurface,
-                            Icons.grid_view,
-                            size: 25,
-                          ),
-                          onPressed: () {
-                            state.setGridView(true);
-                          },
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Reset data',
-                      icon: const Icon(Icons.restart_alt),
-                      onPressed: state.resetDemo,
-                    ),
-                  ],
-                ),
-                drawer: Drawer(
-                  child: ListView(
-                    padding: EdgeInsets.zero,
-                    children: [
-                      ListTile(
-                        title: Row(
-                          children: [
-                            Text(
-                              'G',
-                              style: TextStyle(
-                                color: Color(0xFF4285F4),
-                                fontWeight: FontWeight.w200,
-                              ),
-                            ),
-                            Text(
-                              'o',
-                              style: TextStyle(
-                                color: Color(0xFFEA4335),
-                                fontWeight: FontWeight.w200,
-                              ),
-                            ),
-                            Text(
-                              'o',
-                              style: TextStyle(
-                                color: Color(0xFFFBBC05),
-                                fontWeight: FontWeight.w200,
-                              ),
-                            ),
-                            Text(
-                              'g',
-                              style: TextStyle(
-                                color: Color(0xFF4285F4),
-                                fontWeight: FontWeight.w200,
-                              ),
-                            ),
-                            Text(
-                              'l',
-                              style: TextStyle(
-                                color: Color(0xFF34A853),
-                                fontWeight: FontWeight.w200,
-                              ),
-                            ),
-                            Text(
-                              'e',
-                              style: TextStyle(
-                                color: Color(0xFFEA4335),
-                                fontWeight: FontWeight.w200,
-                              ),
-                            ),
-                            Text(' Drive'),
-                          ],
-                        ),
-                      ),
-                      Divider(color: Color(0xFF18171C)),
-                      ListTile(
-                        leading: const Icon(Icons.schedule),
-                        title: const Text('Recent'),
-                        onTap: () {
-                          Navigator.pop(context);
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => Scaffold(
-                                appBar: AppBar(title: const Text('Recents')),
-                                body: RecentPage(appState: state),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      ListTile(
-                        leading: Icon(Icons.upload),
-                        title: const Text('Uploads'),
-                        onTap: () {
-                          Navigator.pop(context);
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => Scaffold(
-                                appBar: AppBar(title: const Text('Uploads')),
-                                body: UploadsPage(appState: state),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.history),
-                        title: const Text('History'),
-                        onTap: () {
-                          Navigator.pop(context);
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const HistoryScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                      SwitchListTile(
-                        secondary: const Icon(Icons.volume_up_outlined),
-                        title: const Text('Audio cue'),
-                        value: state.audioCueEnabled,
-                        onChanged: state.setAudioCue,
-                      ),
-                    ],
-                  ),
-                ),
-                bottomNavigationBar: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    UploadQueueBanner(
-                      appState: state,
-                      onTapViewQueue: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => Scaffold(
-                              appBar: AppBar(title: const Text('Uploads')),
-                              body: UploadsPage(appState: state),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    UploadStatusBanner(
-                      onOpenHistory: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const HistoryScreen(),
-                        ),
-                      ),
-                    ),
-                    NavigationBar(
-                      selectedIndex: state.currentTabIndex < 3
-                          ? state.currentTabIndex
-                          : 0,
-                      onDestinationSelected: state.setTab,
-                      destinations: const [
-                        NavigationDestination(
-                          icon: Icon(Icons.home_outlined),
-                          selectedIcon: Icon(Icons.home),
-                          label: 'Home',
-                        ),
-                        NavigationDestination(
-                          icon: Icon(Icons.people_outline_rounded),
-                          selectedIcon: Icon(Icons.people_rounded),
-                          label: 'Shared',
-                        ),
-                        NavigationDestination(
-                          icon: Icon(Icons.folder_outlined),
-                          selectedIcon: Icon(Icons.folder),
-                          label: 'File',
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                body: IndexedStack(
-                  index: state.currentTabIndex,
-                  children: const [HomePage(), SharedPage(), FilePage()],
-                ),
-              ),
-            ),
+            widget.child,
             Positioned(
               left: left,
               top: top,
               child: SizedBox(
                 width: buttonWidth,
                 height: buttonHeight,
-                child: GestureDetector(
-                  onPanUpdate: (details) {
-                    setState(() {
-                      _demoButtonOffset = Offset(
-                        (left + details.delta.dx)
-                            .clamp(0.0, maxLeft)
-                            .toDouble(),
-                        (top + details.delta.dy).clamp(0.0, maxTop).toDouble(),
-                      );
-                    });
-                  },
-                  child: DemoButton(
-                    onExpandedChanged: (expanded) {
+                child: Overlay.wrap(
+                  clipBehavior: Clip.none,
+                  child: GestureDetector(
+                    onPanUpdate: (details) {
                       setState(() {
-                        _demoButtonExpanded = expanded;
+                        _demoButtonOffset = Offset(
+                          (left + details.delta.dx)
+                              .clamp(0.0, maxLeft)
+                              .toDouble(),
+                          (top + details.delta.dy)
+                              .clamp(0.0, maxTop)
+                              .toDouble(),
+                        );
                       });
                     },
+                    child: DemoButton(
+                      navigatorKey: widget.navigatorKey,
+                      onExpandedChanged: (expanded) {
+                        setState(() {
+                          _demoButtonExpanded = expanded;
+                        });
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -349,6 +114,217 @@ class _PageState extends State<Page> {
           ],
         );
       },
+    );
+  }
+}
+
+class Page extends StatelessWidget {
+  const Page({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final scheme = AppTheme.lightTheme.colorScheme;
+    final isGrid = state.isGridView;
+
+    void openUploadsPage() {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: const Text('Uploads')),
+            body: UploadsPage(appState: state),
+          ),
+        ),
+      );
+    }
+
+    return UploadFeedbackListener(
+      onViewHistory: openUploadsPage,
+      child: Scaffold(
+        appBar: AppBar(
+          leading: Builder(
+            builder: (context) {
+              return IconButton(
+                icon: const Icon(Icons.menu),
+                onPressed: () {
+                  Scaffold.of(context).openDrawer();
+                },
+              );
+            },
+          ),
+          actions: [
+            Material(
+              child: Ink(
+                width: 55,
+                height: 40,
+                decoration: ShapeDecoration(
+                  color: !isGrid
+                      ? scheme.tertiaryContainer
+                      : scheme.secondaryContainer,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadiusGeometry.only(
+                      topLeft: Radius.circular(100),
+                      topRight: Radius.circular(20),
+                      bottomLeft: Radius.circular(100),
+                      bottomRight: Radius.circular(20),
+                    ),
+                  ),
+                ),
+                child: IconButton(
+                  tooltip: 'List',
+                  icon: Icon(
+                    color: !isGrid ? scheme.surface : scheme.onSurface,
+                    Icons.list,
+                    size: 25,
+                  ),
+                  onPressed: () {
+                    state.setGridView(false);
+                  },
+                ),
+              ),
+            ),
+            Padding(padding: EdgeInsetsGeometry.all(2.5)),
+            Material(
+              child: Ink(
+                width: 55,
+                height: 40,
+                decoration: ShapeDecoration(
+                  color: isGrid
+                      ? scheme.tertiaryContainer
+                      : scheme.secondaryContainer,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadiusGeometry.only(
+                      topLeft: Radius.circular(20),
+                      topRight: Radius.circular(100),
+                      bottomLeft: Radius.circular(20),
+                      bottomRight: Radius.circular(100),
+                    ),
+                  ),
+                ),
+                child: IconButton(
+                  tooltip: 'Grid',
+                  icon: Icon(
+                    color: isGrid ? scheme.surface : scheme.onSurface,
+                    Icons.grid_view,
+                    size: 25,
+                  ),
+                  onPressed: () {
+                    state.setGridView(true);
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+        drawer: Drawer(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              ListTile(
+                title: Row(
+                  children: [
+                    Text(
+                      'G',
+                      style: TextStyle(
+                        color: Color(0xFF4285F4),
+                        fontWeight: FontWeight.w200,
+                      ),
+                    ),
+                    Text(
+                      'o',
+                      style: TextStyle(
+                        color: Color(0xFFEA4335),
+                        fontWeight: FontWeight.w200,
+                      ),
+                    ),
+                    Text(
+                      'o',
+                      style: TextStyle(
+                        color: Color(0xFFFBBC05),
+                        fontWeight: FontWeight.w200,
+                      ),
+                    ),
+                    Text(
+                      'g',
+                      style: TextStyle(
+                        color: Color(0xFF4285F4),
+                        fontWeight: FontWeight.w200,
+                      ),
+                    ),
+                    Text(
+                      'l',
+                      style: TextStyle(
+                        color: Color(0xFF34A853),
+                        fontWeight: FontWeight.w200,
+                      ),
+                    ),
+                    Text(
+                      'e',
+                      style: TextStyle(
+                        color: Color(0xFFEA4335),
+                        fontWeight: FontWeight.w200,
+                      ),
+                    ),
+                    Text(' Drive'),
+                  ],
+                ),
+              ),
+              Divider(color: Color(0xFF18171C)),
+              ListTile(
+                leading: Icon(Icons.upload),
+                title: const Text('Uploads'),
+                onTap: () {
+                  Navigator.pop(context);
+                  openUploadsPage();
+                },
+              ),
+              SwitchListTile(
+                secondary: const Icon(Icons.volume_up_outlined),
+                title: const Text('Audio cue'),
+                value: state.audioCueEnabled,
+                onChanged: state.setAudioCue,
+              ),
+            ],
+          ),
+        ),
+        //upload file button
+        floatingActionButton: AddFab(),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            UploadQueueBanner(appState: state, onTapViewQueue: openUploadsPage),
+            UploadStatusBanner(onOpenHistory: openUploadsPage),
+            NavigationBar(
+              selectedIndex: state.currentTabIndex < 3
+                  ? state.currentTabIndex
+                  : 0,
+              onDestinationSelected: state.setTab,
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home),
+                  label: 'Home',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.people_outline_rounded),
+                  selectedIcon: Icon(Icons.people_rounded),
+                  label: 'Shared',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.folder_outlined),
+                  selectedIcon: Icon(Icons.folder),
+                  label: 'File',
+                ),
+              ],
+            ),
+          ],
+        ),
+        body: IndexedStack(
+          index: state.currentTabIndex,
+          children: const [HomePage(), SharedPage(), FilePage()],
+        ),
+      ),
     );
   }
 }

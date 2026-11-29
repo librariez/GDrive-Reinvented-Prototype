@@ -1,10 +1,66 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import 'package:gdrive_reinvent/main.dart' as app;
+import 'package:gdrive_reinvent/mockfile/app_state.dart';
+import 'package:gdrive_reinvent/widgets/demo_button.dart';
 
+void main() {
+  testWidgets(
+    'demo control stays above the app without layout or hero errors',
+    (tester) async {
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => AppState(),
+          child: const app.GDrive(),
+        ),
+      );
+      expect(tester.takeException(), isNull);
 
-void main() {}
+      final demoButtonFinder = find.descendant(
+        of: find.byType(DemoButton),
+        matching: find.byIcon(Icons.tune),
+      );
+      final demoFabFinder = find.ancestor(
+        of: demoButtonFinder,
+        matching: find.byType(FloatingActionButton),
+      );
+      expect(
+        tester.widget<FloatingActionButton>(demoFabFinder).backgroundColor,
+        const Color(0xFFE0E0E0),
+      );
+
+      await tester.tap(find.byIcon(Icons.tune));
+      await tester.pumpAndSettle();
+      final demoCardFinder = find.descendant(
+        of: find.byType(DemoButton),
+        matching: find.byType(Card),
+      );
+      expect(
+        tester.widget<Card>(demoCardFinder).color,
+        const Color(0xFFE0E0E0),
+      );
+      await tester.tap(find.text('Create Mock File'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Minimize'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Shared'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Uploads'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DemoButton), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../mockfile/app_state.dart';
 import '../mockfile/mock_file_item.dart';
+import '/theme/app_theme.dart';
 
-enum MenuSource { files, recents, home, shared }
+enum MenuSource { files, home, shared }
 
 String _formatDateTime(DateTime dt) {
   const months = [
@@ -36,7 +39,7 @@ Future<void> showItemActionsSheet(
   final state = context.read<AppState>();
   final theme = Theme.of(context);
   final isShared = source == MenuSource.shared;
-  final isRecent = source == MenuSource.recents;
+  final scheme = AppTheme.lightTheme.colorScheme;
 
   return showModalBottomSheet<void>(
     context: context,
@@ -74,75 +77,75 @@ Future<void> showItemActionsSheet(
           ),
           const Divider(height: 1),
 
-          if (isShared || isRecent)
+          if (isShared)
             ListTile(
-              leading: Icon(
-                isShared
-                    ? Icons.visibility_off_outlined
-                    : Icons.history_toggle_off,
-              ),
+              leading: const Icon(Icons.visibility_off_outlined),
               title: Text(
-                isShared ? 'Remove from view' : 'Remove from recents',
+                'Remove from view',
                 style: theme.textTheme.bodyMedium,
               ),
               onTap: () {
                 Navigator.pop(sheetContext);
-                if (isShared) {
-                  state.hideFromShared(item.id);
-                } else {
-                  state.removeFromRecents(item.id);
-                }
-                messenger
-                  ..clearSnackBars()
-                  ..showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        isShared ? 'Removed from view' : 'Removed from recents',
-                      ),
-                      action: SnackBarAction(
-                        label: 'Undo',
-                        onPressed: () => isShared
-                            ? state.restoreToShared(item.id)
-                            : state.restoreToRecents(item.id),
-                      ),
+                state.hideFromShared(item.id);
+                messenger.clearSnackBars();
+                late final Timer dismissTimer;
+                final snackBar = messenger.showSnackBar(
+                  SnackBar(
+                    backgroundColor: scheme.surfaceContainer,
+                    duration: const Duration(milliseconds: 2500),
+                    content: Text(
+                      'Removed from view',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
-                  );
-              },
-            )
-          else ...[
-            ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: Text(
-                'View information',
-                style: theme.textTheme.bodyMedium,
-              ),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                showDialog<void>(
-                  context: context,
-                  builder: (dialogContext) => AlertDialog(
-                    title: Text(item.name),
-                    content: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SelectableText('Name: ${item.name}'),
-                        const SizedBox(height: 8),
-                        Text('Size: ${item.sizeMb} MB'),
-                        const SizedBox(height: 8),
-                        Text('Created: ${_formatDateTime(DateTime.now())}'),
-                      ],
+                    action: SnackBarAction(
+                      label: 'Undo',
+                      textColor: scheme.onSurfaceVariant,
+                      onPressed: () {
+                        dismissTimer.cancel();
+                        state.restoreToShared(item.id);
+                      },
                     ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        child: const Text('Close'),
-                      ),
-                    ],
                   ),
                 );
+                dismissTimer = Timer(
+                  const Duration(milliseconds: 2500),
+                  () => messenger.hideCurrentSnackBar(),
+                );
+                snackBar.closed.then((_) {
+                  dismissTimer.cancel();
+                });
               },
             ),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: Text('View information', style: theme.textTheme.bodyMedium),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              showDialog<void>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: Text(item.name),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 8),
+                      Text('Size: ${item.sizeMb} MB'),
+                      const SizedBox(height: 8),
+                      Text('Created: ${_formatDateTime(DateTime.now())}'),
+                    ],
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          if (!isShared)
             ListTile(
               leading: Icon(
                 Icons.delete_outline,
@@ -161,27 +164,38 @@ Future<void> showItemActionsSheet(
                   (file) => file.id == item.id,
                 );
                 state.deleteFile(item.id);
-                messenger
-                  ..clearSnackBars()
-                  ..showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Deleted "${item.name}" (${item.sizeMb} MB freed)',
-                      ),
-                      action: SnackBarAction(
-                        label: 'Undo',
-                        onPressed: () {
-                          state.restoreDeletedFile(
-                            item,
-                            originalIndex < 0 ? 0 : originalIndex,
-                          );
-                        },
-                      ),
+                messenger.clearSnackBars();
+                late final Timer dismissTimer;
+                final snackBar = messenger.showSnackBar(
+                  SnackBar(
+                    backgroundColor: scheme.surfaceContainer,
+                    duration: const Duration(milliseconds: 2500),
+                    content: Text(
+                      'Deleted "${item.name}" (${item.sizeMb} MB freed)',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
-                  );
+                    action: SnackBarAction(
+                      label: 'Undo',
+                      textColor: scheme.onSurfaceVariant,
+                      onPressed: () {
+                        dismissTimer.cancel();
+                        state.restoreDeletedFile(
+                          item,
+                          originalIndex < 0 ? 0 : originalIndex,
+                        );
+                      },
+                    ),
+                  ),
+                );
+                dismissTimer = Timer(
+                  const Duration(milliseconds: 2500),
+                  () => messenger.hideCurrentSnackBar(),
+                );
+                snackBar.closed.then((_) {
+                  dismissTimer.cancel();
+                });
               },
             ),
-          ],
         ],
       ),
     ),

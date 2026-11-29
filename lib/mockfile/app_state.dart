@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'mock_file_item.dart';
+import '../services/feedback_sound.dart';
 
 enum UploadStatus {
   queued,
@@ -17,6 +18,7 @@ class UploadItem {
   final String id;
   final String fileName;
   final int sizeMb;
+  final String? fileType;
   double progress; // 0.0 to 1.0
   UploadStatus status;
   String? errorReason;
@@ -25,6 +27,7 @@ class UploadItem {
     required this.id,
     required this.fileName,
     required this.sizeMb,
+    this.fileType,
     this.progress = 0.0,
     this.status = UploadStatus.queued,
     this.errorReason,
@@ -47,6 +50,7 @@ class AppState extends ChangeNotifier {
 
   void setAudioCue(bool value) {
     audioCueEnabled = value;
+    if (value) unawaited(FeedbackSound.prepare());
     notifyListeners();
   }
 
@@ -273,11 +277,18 @@ class AppState extends ChangeNotifier {
       uploadQueue.where((item) => item.status == UploadStatus.uploading).length;
 
   /// Adds a new file to the queue and starts uploading immediately
-  void enqueueUpload({required String fileName, required int sizeMb}) {
+  void enqueueUpload({
+    required String fileName,
+    required int sizeMb,
+    String? fileType,
+  }) {
+    if (audioCueEnabled) unawaited(FeedbackSound.prepare());
+
     final item = UploadItem(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       fileName: fileName,
       sizeMb: sizeMb,
+      fileType: fileType,
     );
     uploadQueue.insert(0, item);
     startOrTickUpload(item);
@@ -348,11 +359,13 @@ class AppState extends ChangeNotifier {
           item.status = UploadStatus.completed;
           item.errorReason = null;
           final lower = item.fileName.toLowerCase();
-          final fileType = lower.endsWith('.doc') || lower.endsWith('.docx')
-              ? 'docs'
-              : (lower.endsWith('.jpg') || lower.endsWith('.png'))
-              ? 'image'
-              : 'file';
+          final fileType =
+              item.fileType ??
+              (lower.endsWith('.doc') || lower.endsWith('.docx')
+                  ? 'docs'
+                  : (lower.endsWith('.jpg') || lower.endsWith('.png'))
+                  ? 'image'
+                  : 'file');
           addFile(
             name: item.fileName,
             type: fileType,
