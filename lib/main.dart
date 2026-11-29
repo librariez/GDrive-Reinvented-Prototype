@@ -1,9 +1,10 @@
+import 'package:gdrive_reinvent/widgets/upload_queue_banner.dart';
 import 'package:gdrive_reinvent/widgets/demo_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+
 import 'theme/app_theme.dart';
-import 'pages/recent.dart';
 import 'pages/files.dart';
 import 'pages/home.dart';
 import 'pages/shared.dart';
@@ -201,16 +202,16 @@ class _PageState extends State<Page> {
                     ),
                     Divider(color: Color(0xFF18171C)),
                     ListTile(
-                      leading: Icon(Icons.schedule),
-                      title: const Text('Recent'),
+                      leading: const Icon(Icons.upload),
+                      title: const Text('Uploads'),
                       onTap: () {
                         Navigator.pop(context);
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) => Scaffold(
-                              appBar: AppBar(title: const Text('Recent')),
-                              body: const RecentPage(),
+                              appBar: AppBar(title: const Text('Uploads')),
+                              body: UploadsPage(appState: state),
                             ),
                           ),
                         );
@@ -223,33 +224,57 @@ class _PageState extends State<Page> {
                         Navigator.pop(context);
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => UploadPage()),
+                          MaterialPageRoute(
+                              builder: (_) => Scaffold(
+                              appBar: AppBar(title: const Text('Uploads')),
+                              body: UploadsPage(appState: state),
+                            ),
+                          ),
                         );
                       },
                     ),
                   ],
                 ),
               ),
-              bottomNavigationBar: NavigationBar(
-                selectedIndex: state.currentTabIndex < 3
-                    ? state.currentTabIndex
-                    : 0,
-                onDestinationSelected: state.setTab,
-                destinations: const [
-                  NavigationDestination(
-                    icon: Icon(Icons.home_outlined),
-                    selectedIcon: Icon(Icons.home),
-                    label: 'Home',
+              bottomNavigationBar: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  UploadQueueBanner(
+                    appState: state,
+                    onTapViewQueue: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => Scaffold(
+                            appBar: AppBar(title: const Text('Uploads')),
+                            body: UploadsPage(appState: state),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                  NavigationDestination(
-                    icon: Icon(Icons.people_outline_rounded),
-                    selectedIcon: Icon(Icons.people_rounded),
-                    label: 'Shared',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.folder_outlined),
-                    selectedIcon: Icon(Icons.folder),
-                    label: 'File',
+                  NavigationBar(
+                    selectedIndex: state.currentTabIndex < 3
+                        ? state.currentTabIndex
+                        : 0,
+                    onDestinationSelected: state.setTab,
+                    destinations: const [
+                      NavigationDestination(
+                        icon: Icon(Icons.home_outlined),
+                        selectedIcon: Icon(Icons.home),
+                        label: 'Home',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.people_outline_rounded),
+                        selectedIcon: Icon(Icons.people_rounded),
+                        label: 'Shared',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.folder_outlined),
+                        selectedIcon: Icon(Icons.folder),
+                        label: 'File',
+                      ),
+                    ],
                   ),
                 ],
               ),

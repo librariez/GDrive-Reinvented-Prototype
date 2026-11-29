@@ -7,7 +7,7 @@ import 'mock_folder_item.dart';
 import 'mock_image_item.dart';
 
 class FileCard extends StatelessWidget {
-  FileCard({
+  const FileCard({
     super.key,
     required this.item,
     required this.isGridView,
