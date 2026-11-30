@@ -7,6 +7,7 @@ import '../utils/file_type_utils.dart';
 import '../utils/filename_utils.dart';
 import '../widgets/duplicate_dialog.dart';
 import '../widgets/name_input_dialog.dart';
+import '/theme/app_theme.dart';
 
 class PickerFile {
   final String id;
