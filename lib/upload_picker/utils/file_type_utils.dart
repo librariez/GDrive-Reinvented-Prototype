@@ -1,5 +1,3 @@
-import 'package:material_ui/material_ui.dart';
-
 String typeFromName(String name) {
   final dot = name.lastIndexOf('.');
   final ext = dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
@@ -10,6 +8,8 @@ String typeFromName(String name) {
     case 'gif':
     case 'webp':
       return 'image';
+    case 'mp4':
+      return 'video';
     case 'doc':
     case 'docx':
     case 'ppt':
@@ -23,15 +23,15 @@ String typeFromName(String name) {
   }
 }
 
-IconData iconForType(String type) {
+String extensionForType(String type) {
   switch (type) {
     case 'image':
-      return Icons.image_outlined;
-    case 'docs':
-      return Icons.description_outlined;
-    case 'folder':
-      return Icons.folder_outlined;
+      return 'png';
+    case 'video':
+      return 'mp4';
+    case 'file':
+      return 'pdf';
     default:
-      return Icons.insert_drive_file_outlined;
+      return 'txt';
   }
 }

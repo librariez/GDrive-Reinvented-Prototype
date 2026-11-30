@@ -11,7 +11,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final items = state.files.take(10).toList();
+    final items = state.recentItems.take(10).toList();
 
     return CleanupItemList(
       items: items,

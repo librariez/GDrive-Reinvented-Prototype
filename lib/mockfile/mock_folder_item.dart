@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'file_type_icon.dart';
 
 class MockFolder extends StatelessWidget {
   const MockFolder({
@@ -18,7 +19,7 @@ class MockFolder extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = AppTheme.lightTheme.colorScheme;
     final theme = AppTheme.lightTheme;
-    final icon = Icon(Icons.folder, color: scheme.onSurfaceVariant);
+    final icon = fileTypeIcon('folder');
     final more = IconButton(
       icon: const Icon(Icons.more_vert),
       onPressed: onMore,

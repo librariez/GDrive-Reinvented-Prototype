@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import '../state/upload_state_extension.dart';
 import '../../mockfile/app_state.dart';
-import '../../mockfile/mock_file_item.dart';
+import '../../mockfile/file_type_icon.dart';
+import '../../services/feedback_sound.dart';
 import '../utils/file_type_utils.dart';
 import '../utils/filename_utils.dart';
 import '../widgets/duplicate_dialog.dart';
 import '../widgets/name_input_dialog.dart';
+import '../../theme/app_theme.dart';
 
 class PickerFile {
   final String id;
@@ -18,28 +23,39 @@ class PickerFile {
   factory PickerFile.named(String id, String name, int sizeMb) =>
       PickerFile(id, name, typeFromName(name), sizeMb);
 
-  PickerFile withName(String newName) =>
-      PickerFile(id, newName, typeFromName(newName), sizeMb);
+  PickerFile withName(String newName) => PickerFile(id, newName, type, sizeMb);
 }
 
 List<PickerFile> kSampleUploads() => [
-      PickerFile.named('s0', 'Screenshot_213208.jpg', 2), // duplicate of seed
-      PickerFile.named('s1', 'IMG_20261120_0845.jpg', 3),
-      PickerFile.named('s2', 'GROUP 5_BSCS_Final_Report_v3.docx', 4), // duplicate
-      PickerFile.named('s3', 'HCI_Wireframe_v3.pdf', 9),
-      PickerFile.named('s4', 'Budget.xlsx', 1),
-      PickerFile.named('s5', 'Presentation_Final.pptx', 18),
-      PickerFile.named('s6', 'Lecture_Recording.mp4', 120),
-    ];
+  PickerFile.named('s0', 'Screenshot_213208.jpg', 2), // duplicate of seed
+  PickerFile.named('s1', 'IMG_20261120_0845.jpg', 3),
+  PickerFile.named('s2', 'GROUP 5_BSCS_Final_Report_v3.docx', 4), // duplicate
+  PickerFile.named('s3', 'HCI_Wireframe_v3.pdf', 9),
+  PickerFile.named('s4', 'Budget.docx', 1),
+  PickerFile.named('s5', 'Presentation_Final.docx', 18),
+  PickerFile.named('s6', 'Lecture_Recording.mp4', 120),
+];
 
 class UploadPickerScreen extends StatefulWidget {
-  const UploadPickerScreen({super.key});
+  const UploadPickerScreen({super.key, this.destinationFolderId});
+
+  final String? destinationFolderId;
 
   @override
   State<UploadPickerScreen> createState() => _UploadPickerScreenState();
 }
 
+void openUploadPicker(BuildContext context, {String? destinationFolderId}) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          UploadPickerScreen(destinationFolderId: destinationFolderId),
+    ),
+  );
+}
+
 class _UploadPickerScreenState extends State<UploadPickerScreen> {
+  final scheme = AppTheme.lightTheme.colorScheme;
   final Set<String> _selected = {};
   final List<PickerFile> _samples = kSampleUploads();
   int _createdCounter = 0;
@@ -59,6 +75,7 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
 
   Future<void> _confirm() async {
     final state = context.read<AppState>();
+    if (state.audioCueEnabled) unawaited(FeedbackSound.prepare());
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     setState(() => _busy = true);
@@ -141,13 +158,17 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
     }
 
     if (toQueue.isNotEmpty || replaceIds.isNotEmpty) {
-      state.replaceAndEnqueue(
-        replaceIds: replaceIds,
-        incoming: toQueue
-            .map((p) => MockFileItem(
-                id: p.id, name: p.name, type: p.type, sizeMb: p.sizeMb))
-            .toList(),
-      );
+      for (final id in replaceIds) {
+        state.deleteFile(id);
+      }
+      for (final file in toQueue) {
+        state.enqueueUpload(
+          fileName: file.name,
+          sizeMb: file.sizeMb,
+          fileType: file.type,
+          parentFolderId: widget.destinationFolderId,
+        );
+      }
     }
 
     final parts = <String>[
@@ -158,14 +179,14 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
     ];
     messenger.showSnackBar(
       SnackBar(
-          content: Text(parts.isEmpty ? 'Nothing to upload' : parts.join(' · '))),
+        content: Text(parts.isEmpty ? 'Nothing to upload' : parts.join(' · ')),
+      ),
     );
     navigator.pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
     final n = _selected.length;
 
     return Scaffold(
@@ -179,8 +200,11 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
         actions: [
           TextButton.icon(
             onPressed: _createFile,
-            icon: const Icon(Icons.add),
-            label: const Text('Create file'),
+            icon: Icon(Icons.add, color: scheme.secondary),
+            label: Text(
+              'Create file',
+              style: TextStyle(color: scheme.secondary),
+            ),
           ),
         ],
       ),
@@ -188,28 +212,17 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
         itemCount: _samples.length,
         itemBuilder: (context, i) {
           final f = _samples[i];
-          final isDup = state.findByName(f.name) != null;
           return CheckboxListTile(
             value: _selected.contains(f.id),
             onChanged: (v) => setState(() {
               v == true ? _selected.add(f.id) : _selected.remove(f.id);
             }),
             controlAffinity: ListTileControlAffinity.trailing,
-            secondary: Icon(iconForType(f.type)),
+            secondary: fileTypeIcon(f.type),
             title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Row(
               children: [
-                Text('${f.sizeMb} MB'),
-                if (isDup) ...[
-                  const SizedBox(width: 8),
-                  Chip(
-                    label: const Text('Duplicate'),
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    labelStyle: const TextStyle(fontSize: 11),
-                    avatar: const Icon(Icons.content_copy, size: 14),
-                  ),
-                ],
+                Text(f.type == 'folder' ? 'Folder' : '${f.sizeMb} MB'),
               ],
             ),
           );
@@ -239,6 +252,7 @@ class _CreateFileDialog extends StatefulWidget {
 class _CreateFileDialogState extends State<_CreateFileDialog> {
   final _name = TextEditingController();
   final _size = TextEditingController(text: '10');
+  String _type = 'docs';
   String? _nameErr, _sizeErr;
 
   @override
@@ -250,20 +264,25 @@ class _CreateFileDialogState extends State<_CreateFileDialog> {
 
   void _submit() {
     var name = _name.text.trim();
-    final size = int.tryParse(_size.text.trim());
+    final size = _type == 'folder' ? 0 : int.tryParse(_size.text.trim());
     setState(() {
       _nameErr = name.isEmpty ? 'Enter a file name' : null;
-      _sizeErr = (size == null || size < 1 || size > 15000)
+      _sizeErr = _type == 'folder'
+          ? null
+          : (size == null || size < 1 || size > 15000)
           ? 'Enter a whole number from 1 to 15000'
           : null;
     });
     if (_nameErr != null || _sizeErr != null) return;
-    if (!name.contains('.')) name = '$name.txt';
-    Navigator.of(context).pop(PickerFile.named(widget.idSeed, name, size!));
+    if (_type != 'folder' && !name.contains('.')) {
+      name = '$name.${extensionForType(_type)}';
+    }
+    Navigator.of(context).pop(PickerFile(widget.idSeed, name, _type, size!));
   }
 
   @override
   Widget build(BuildContext context) {
+    final scheme = AppTheme.lightTheme.colorScheme;
     return AlertDialog(
       title: const Text('Create mock file'),
       content: Column(
@@ -279,21 +298,40 @@ class _CreateFileDialogState extends State<_CreateFileDialog> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _size,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: 'Size in MB (150+ tests Storage full)',
-              errorText: _sizeErr,
-              border: const OutlineInputBorder(),
+          DropdownButtonFormField<String>(
+            initialValue: _type,
+            decoration: const InputDecoration(
+              labelText: 'File type',
+              border: OutlineInputBorder(),
             ),
+            items: const [
+              DropdownMenuItem(value: 'docs', child: Text('Docs')),
+              DropdownMenuItem(value: 'image', child: Text('Image')),
+              DropdownMenuItem(value: 'video', child: Text('Video')),
+              DropdownMenuItem(value: 'file', child: Text('File')),
+            ],
+            onChanged: (value) {
+              if (value != null) setState(() => _type = value);
+            },
           ),
+          if (_type != 'folder') ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: _size,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'Size in MB (150+ tests Storage full)',
+                errorText: _sizeErr,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text('Cancel', style: TextStyle(color: scheme.secondary)),
         ),
         FilledButton(onPressed: _submit, child: const Text('Create')),
       ],

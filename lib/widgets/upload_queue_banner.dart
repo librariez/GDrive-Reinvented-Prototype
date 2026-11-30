@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../mockfile/app_state.dart';
 
 class UploadQueueBanner extends StatelessWidget {
@@ -13,6 +14,8 @@ class UploadQueueBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {
@@ -20,26 +23,26 @@ class UploadQueueBanner extends StatelessWidget {
         if (items.isEmpty) return const SizedBox.shrink();
 
         final current = items.first;
-        final isError = current.status == UploadStatus.failed ||
+        final isError =
+            current.status == UploadStatus.failed ||
             current.status == UploadStatus.pausedOffline;
 
         final subtitle = isError
             ? (current.errorReason ?? 'Upload interrupted')
             : current.status == UploadStatus.paused
-                ? 'Paused at ${current.percent}%'
-                : 'Less than a minute remaining';
+            ? 'Paused at ${current.percent}%'
+            : '${current.speedMbPerSecond.toStringAsFixed(1)} MB/s · ${current.remainingTimeLabel}';
+        final accent = isError ? scheme.error : scheme.primary;
 
         return Material(
           elevation: 4,
-          color: isError ? Colors.red.shade50 : Colors.blue.shade50,
+          color: isError ? scheme.errorContainer : scheme.secondaryContainer,
           child: InkWell(
             onTap: onTapViewQueue,
             child: Container(
               decoration: BoxDecoration(
                 border: Border(
-                  top: BorderSide(
-                    color: isError ? Colors.red.shade200 : Colors.blue.shade200,
-                  ),
+                  top: BorderSide(color: accent.withValues(alpha: 0.35)),
                 ),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -54,15 +57,14 @@ class UploadQueueBanner extends StatelessWidget {
                         CircularProgressIndicator(
                           value: current.progress,
                           strokeWidth: 3,
-                          color: isError
-                              ? Colors.red.shade700
-                              : Colors.blue.shade700,
-                          backgroundColor: Colors.black12,
+                          color: accent,
+                          backgroundColor: scheme.onSurface.withValues(
+                            alpha: 0.12,
+                          ),
                         ),
                         Text(
                           '${current.percent}%',
-                          style: const TextStyle(
-                            fontSize: 9,
+                          style: theme.textTheme.labelSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -81,18 +83,17 @@ class UploadQueueBanner extends StatelessWidget {
                               : current.fileName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: isError
-                                ? Colors.red.shade800
-                                : Colors.black87,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: isError ? scheme.error : scheme.onSurface,
                           ),
                         ),
                       ],
@@ -102,7 +103,7 @@ class UploadQueueBanner extends StatelessWidget {
                     IconButton(
                       tooltip: 'Retry upload',
                       icon: const Icon(Icons.refresh),
-                      color: Colors.red.shade800,
+                      color: scheme.error,
                       onPressed: () => appState.retryUpload(current.id),
                     )
                   else if (current.status == UploadStatus.uploading)
