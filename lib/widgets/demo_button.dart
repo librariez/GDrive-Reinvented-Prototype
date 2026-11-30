@@ -305,6 +305,10 @@ class _CreateMockFileDialogState extends State<_CreateMockFileDialog> {
                     value: 'image',
                     child: Text('Image (image)'),
                   ),
+                  DropdownMenuItem(
+                    value: 'video',
+                    child: Text('Video (video)'),
+                  ),
                   DropdownMenuItem(value: 'file', child: Text('File (file)')),
                 ],
                 onChanged: (value) {

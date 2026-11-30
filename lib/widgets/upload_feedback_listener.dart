@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -49,7 +51,8 @@ class _UploadFeedbackListenerState extends State<UploadFeedbackListener> {
     for (final f in _state.uploadQueue) {
       final before = _prev[f.id];
       // before == null means the item was just added to the queue.
-      final wasActive = before == null ||
+      final wasActive =
+          before == null ||
           before == UploadStatus.queued ||
           before == UploadStatus.uploading;
       if (wasActive && f.isDone) newlyDone++;
@@ -63,15 +66,20 @@ class _UploadFeedbackListenerState extends State<UploadFeedbackListener> {
 
     // Failures / Wi-Fi drops are announced immediately.
     if (newlyFailed.isNotEmpty) {
-      final more =
-          newlyFailed.length > 1 ? ' (+${newlyFailed.length - 1} more)' : '';
-      _snack('${newlyFailed.first.errorReason ?? 'Upload unsuccessful'}$more',
-          isError: true);
+      final more = newlyFailed.length > 1
+          ? ' (+${newlyFailed.length - 1} more)'
+          : '';
+      _snack(
+        '${newlyFailed.first.errorReason ?? 'Upload unsuccessful'}$more',
+        isError: true,
+      );
       if (_state.audioCueEnabled) FeedbackSound.play(success: false);
     }
 
-    final stillActive = _state.uploadQueue.any((f) =>
-        f.status == UploadStatus.uploading || f.status == UploadStatus.queued);
+    final stillActive = _state.uploadQueue.any(
+      (f) =>
+          f.status == UploadStatus.uploading || f.status == UploadStatus.queued,
+    );
 
     // Completion is announced once the whole batch has finished.
     if (!stillActive && newlyDone > 0) {
@@ -92,24 +100,46 @@ class _UploadFeedbackListenerState extends State<UploadFeedbackListener> {
   void _snack(String text, {required bool isError}) {
     if (!mounted) return;
     final m = ScaffoldMessenger.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final backgroundColor = isError ? scheme.error : Colors.green.shade800;
+    final foregroundColor = isError ? scheme.onError : Colors.white;
     m.hideCurrentSnackBar();
-    m.showSnackBar(SnackBar(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor:
-          isError ? const Color(0xFFB3261E) : const Color(0xFF1E6B3A),
-      content: Row(children: [
-        Icon(isError ? Icons.error_outline : Icons.check_circle_outline,
-            color: Colors.white),
-        const SizedBox(width: 12),
-        Expanded(child: Text(text)),
-      ]),
-      action: widget.onViewHistory == null
-          ? null
-          : SnackBarAction(
-              label: 'VIEW',
-              textColor: Colors.white,
-              onPressed: widget.onViewHistory!),
-    ));
+
+    late final Timer dismissTimer;
+    final snackBar = m.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: backgroundColor,
+        content: Row(
+          children: [
+            Icon(
+              isError ? Icons.error_outline : Icons.check_circle_outline,
+              color: foregroundColor,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(text, style: TextStyle(color: foregroundColor)),
+            ),
+          ],
+        ),
+        action: widget.onViewHistory == null
+            ? null
+            : SnackBarAction(
+                label: 'VIEW',
+                textColor: foregroundColor,
+                onPressed: widget.onViewHistory!,
+              ),
+      ),
+    );
+
+    dismissTimer = Timer(const Duration(milliseconds: 2500), () {
+      if (!mounted) return;
+      m.hideCurrentSnackBar();
+    });
+
+    snackBar.closed.then((_) {
+      dismissTimer.cancel();
+    });
   }
 
   @override

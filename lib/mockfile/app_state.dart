@@ -19,6 +19,8 @@ class UploadItem {
   final String fileName;
   final int sizeMb;
   final String? fileType;
+  final String? parentFolderId;
+  final double speedMbPerSecond;
   double progress; // 0.0 to 1.0
   UploadStatus status;
   String? errorReason;
@@ -28,6 +30,8 @@ class UploadItem {
     required this.fileName,
     required this.sizeMb,
     this.fileType,
+    this.parentFolderId,
+    required this.speedMbPerSecond,
     this.progress = 0.0,
     this.status = UploadStatus.queued,
     this.errorReason,
@@ -35,6 +39,16 @@ class UploadItem {
 
   /// Converts 0.0–1.0 progress into 0–100 for circular rings and error messages
   int get percent => (progress * 100).round();
+
+  String get remainingTimeLabel {
+    final seconds = sizeMb <= 0
+        ? 0
+        : ((1 - progress).clamp(0.0, 1.0) * sizeMb / speedMbPerSecond).ceil();
+    if (seconds >= 60) {
+      return '${seconds ~/ 60} min ${seconds % 60} sec remaining';
+    }
+    return '$seconds sec remaining';
+  }
 
   /// Determines whether the item should stay visible in the queue banner & list
   bool get isActiveInQueue =>
@@ -46,11 +60,19 @@ class UploadItem {
 }
 
 class AppState extends ChangeNotifier {
+  static const maxUploadHistoryItems = 20;
+
   bool audioCueEnabled = true;
+  bool showDemoButton = true;
 
   void setAudioCue(bool value) {
     audioCueEnabled = value;
     if (value) unawaited(FeedbackSound.prepare());
+    notifyListeners();
+  }
+
+  void setShowDemoButton(bool value) {
+    showDemoButton = value;
     notifyListeners();
   }
 
@@ -63,6 +85,9 @@ class AppState extends ChangeNotifier {
   int currentTabIndex = 0;
   bool showHiddenShared = false;
   final List<UploadItem> uploadQueue = [];
+  final Set<String> _dismissedUploadIds = {};
+  int _uploadIdSequence = 0;
+  int _uploadSpeedSequence = 0;
 
   AppState() {
     files = _seed();
@@ -74,6 +99,7 @@ class AppState extends ChangeNotifier {
     required String type,
     required int sizeMb,
     required bool isShared,
+    String? parentFolderId,
   }) {
     final newItem = MockFileItem(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -82,6 +108,7 @@ class AppState extends ChangeNotifier {
       sizeMb: sizeMb,
       isShared: isShared,
       isRecent: true,
+      parentFolderId: parentFolderId,
     );
 
     files.insert(0, newItem);
@@ -110,11 +137,12 @@ class AppState extends ChangeNotifier {
       sizeMb: 2,
       isShared: true,
       isRecent: true,
+      parentFolderId: 'link-folder-1',
     ),
     MockFileItem(
       id: '3',
       name: 'Project_Video_Final.mp4',
-      type: 'file',
+      type: 'video',
       sizeMb: 80,
       isRecent: true,
     ),
@@ -164,6 +192,9 @@ class AppState extends ChangeNotifier {
     showHiddenShared = false;
     currentTabIndex = 0;
     uploadQueue.clear();
+    _dismissedUploadIds.clear();
+    _uploadIdSequence = 0;
+    _uploadSpeedSequence = 0;
     isGridView = false;
     notifyListeners();
   }
@@ -227,6 +258,16 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void markRecentlyOpened(String id) {
+    final item = _find(id);
+    if (item == null) return;
+    item.isRecent = true;
+    files
+      ..remove(item)
+      ..insert(0, item);
+    notifyListeners();
+  }
+
   void setShowHiddenShared(bool value) {
     showHiddenShared = value;
     notifyListeners();
@@ -239,6 +280,9 @@ class AppState extends ChangeNotifier {
     item.isHidden = false;
     item.openedViaLink = true;
     item.isRecent = true;
+    files
+      ..remove(item)
+      ..insert(0, item);
     notifyListeners();
   }
 
@@ -270,8 +314,12 @@ class AppState extends ChangeNotifier {
     super.dispose();
   }
 
-  List<UploadItem> get visibleQueueItems =>
-      uploadQueue.where((item) => item.isActiveInQueue).toList();
+  List<UploadItem> get visibleQueueItems => uploadQueue
+      .where(
+        (item) =>
+            item.isActiveInQueue && !_dismissedUploadIds.contains(item.id),
+      )
+      .toList();
 
   int get activeUploadingCount =>
       uploadQueue.where((item) => item.status == UploadStatus.uploading).length;
@@ -281,14 +329,26 @@ class AppState extends ChangeNotifier {
     required String fileName,
     required int sizeMb,
     String? fileType,
+    String? parentFolderId,
   }) {
     if (audioCueEnabled) unawaited(FeedbackSound.prepare());
 
+    final hasUnfinishedUploads = uploadQueue.any(
+      (queued) =>
+          queued.status != UploadStatus.completed &&
+          queued.status != UploadStatus.failed,
+    );
+    if (!hasUnfinishedUploads) _uploadSpeedSequence = 0;
+    final targetDurationSeconds = 2.0 + (_uploadSpeedSequence++ * 1.5);
+    final effectiveSizeMb = sizeMb > 0 ? sizeMb : 1;
+    final speedMbPerSecond = effectiveSizeMb / targetDurationSeconds;
     final item = UploadItem(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      id: '${DateTime.now().microsecondsSinceEpoch}-${_uploadIdSequence++}',
       fileName: fileName,
       sizeMb: sizeMb,
       fileType: fileType,
+      parentFolderId: parentFolderId,
+      speedMbPerSecond: speedMbPerSecond,
     );
     uploadQueue.insert(0, item);
     startOrTickUpload(item);
@@ -301,6 +361,7 @@ class AppState extends ChangeNotifier {
     if (!isWifiConnected) {
       item.status = UploadStatus.pausedOffline;
       item.errorReason = 'No Wi-Fi — progress saved at ${item.percent}%';
+      _pruneUploadHistory();
       notifyListeners();
       return;
     }
@@ -310,6 +371,7 @@ class AppState extends ChangeNotifier {
       item.status = UploadStatus.failed;
       item.errorReason =
           'Upload failed — Storage full ($usedStorageMb/$maxStorageMb MB)';
+      _pruneUploadHistory();
       notifyListeners();
       return;
     }
@@ -322,7 +384,6 @@ class AppState extends ChangeNotifier {
   void _ensureTimerRunning() {
     if (_activeTimer != null && _activeTimer!.isActive) return;
 
-    // +0.12 every 500ms takes ~4.2 seconds from 0% to 100%
     _activeTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) {
       final uploadingItems = uploadQueue
           .where((item) => item.status == UploadStatus.uploading)
@@ -340,6 +401,7 @@ class AppState extends ChangeNotifier {
           item.errorReason = 'No Wi-Fi — progress saved at ${item.percent}%';
         }
         timer.cancel();
+        _pruneUploadHistory();
         notifyListeners();
         return;
       }
@@ -353,7 +415,9 @@ class AppState extends ChangeNotifier {
           continue;
         }
 
-        item.progress = (item.progress + 0.12).clamp(0.0, 1.0);
+        final sizeMb = item.sizeMb > 0 ? item.sizeMb : 1;
+        final progressStep = item.speedMbPerSecond * 0.5 / sizeMb;
+        item.progress = (item.progress + progressStep).clamp(0.0, 1.0);
 
         if (item.progress >= 1.0) {
           item.status = UploadStatus.completed;
@@ -365,16 +429,20 @@ class AppState extends ChangeNotifier {
                   ? 'docs'
                   : (lower.endsWith('.jpg') || lower.endsWith('.png'))
                   ? 'image'
+                  : lower.endsWith('.mp4')
+                  ? 'video'
                   : 'file');
           addFile(
             name: item.fileName,
             type: fileType,
             sizeMb: item.sizeMb,
             isShared: false,
+            parentFolderId: item.parentFolderId,
           );
         }
       }
 
+      _pruneUploadHistory();
       notifyListeners();
     });
   }
@@ -393,6 +461,7 @@ class AppState extends ChangeNotifier {
       }
       _activeTimer?.cancel();
     }
+    _pruneUploadHistory();
     notifyListeners();
   }
 
@@ -401,17 +470,72 @@ class AppState extends ChangeNotifier {
     final index = uploadQueue.indexWhere((item) => item.id == id);
     if (index == -1) return;
 
+    _dismissedUploadIds.remove(id);
     startOrTickUpload(uploadQueue[index]);
     notifyListeners();
+  }
+
+  void dismissUploadFromQueue(String id) {
+    final index = uploadQueue.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+
+    final status = uploadQueue[index].status;
+    if (status != UploadStatus.failed && status != UploadStatus.pausedOffline) {
+      return;
+    }
+
+    if (_dismissedUploadIds.add(id)) notifyListeners();
   }
 
   /// Task 1: Cancels and removes an item from the upload queue
   void cancelUpload(String id) {
     uploadQueue.removeWhere((item) => item.id == id);
+    _dismissedUploadIds.remove(id);
     if (activeUploadingCount == 0) {
       _activeTimer?.cancel();
     }
     notifyListeners();
+  }
+
+  void deleteUploadHistoryItem(String id) {
+    final index = uploadQueue.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+
+    final item = uploadQueue[index];
+    if (!_isUploadHistoryItem(item)) return;
+
+    uploadQueue.removeAt(index);
+    _dismissedUploadIds.remove(id);
+    notifyListeners();
+  }
+
+  void deleteAllUploadHistory() {
+    final removedIds = uploadQueue
+        .where(_isUploadHistoryItem)
+        .map((item) => item.id)
+        .toSet();
+    if (removedIds.isEmpty) return;
+
+    uploadQueue.removeWhere(_isUploadHistoryItem);
+    _dismissedUploadIds.removeAll(removedIds);
+    notifyListeners();
+  }
+
+  bool _isUploadHistoryItem(UploadItem item) =>
+      item.status == UploadStatus.completed ||
+      item.status == UploadStatus.failed ||
+      item.status == UploadStatus.pausedOffline;
+
+  void _pruneUploadHistory() {
+    final excessIds = uploadQueue
+        .where(_isUploadHistoryItem)
+        .skip(maxUploadHistoryItems)
+        .map((item) => item.id)
+        .toSet();
+    if (excessIds.isEmpty) return;
+
+    uploadQueue.removeWhere((item) => excessIds.contains(item.id));
+    _dismissedUploadIds.removeAll(excessIds);
   }
 
   /// Task 6 (Optional): Manual per-item Pause & Resume
@@ -438,4 +562,6 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  void notifyStateChanged() => notifyListeners();
 }

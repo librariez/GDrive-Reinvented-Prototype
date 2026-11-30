@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../state/upload_state_extension.dart';
 import '../../mockfile/app_state.dart';
+import '../../mockfile/file_type_icon.dart';
 import '../../services/feedback_sound.dart';
 import '../utils/file_type_utils.dart';
 import '../utils/filename_utils.dart';
@@ -30,16 +31,27 @@ List<PickerFile> kSampleUploads() => [
   PickerFile.named('s1', 'IMG_20261120_0845.jpg', 3),
   PickerFile.named('s2', 'GROUP 5_BSCS_Final_Report_v3.docx', 4), // duplicate
   PickerFile.named('s3', 'HCI_Wireframe_v3.pdf', 9),
-  PickerFile.named('s4', 'Budget.xlsx', 1),
-  PickerFile.named('s5', 'Presentation_Final.pptx', 18),
+  PickerFile.named('s4', 'Budget.docx', 1),
+  PickerFile.named('s5', 'Presentation_Final.docx', 18),
   PickerFile.named('s6', 'Lecture_Recording.mp4', 120),
 ];
 
 class UploadPickerScreen extends StatefulWidget {
-  const UploadPickerScreen({super.key});
+  const UploadPickerScreen({super.key, this.destinationFolderId});
+
+  final String? destinationFolderId;
 
   @override
   State<UploadPickerScreen> createState() => _UploadPickerScreenState();
+}
+
+void openUploadPicker(BuildContext context, {String? destinationFolderId}) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          UploadPickerScreen(destinationFolderId: destinationFolderId),
+    ),
+  );
 }
 
 class _UploadPickerScreenState extends State<UploadPickerScreen> {
@@ -154,6 +166,7 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
           fileName: file.name,
           sizeMb: file.sizeMb,
           fileType: file.type,
+          parentFolderId: widget.destinationFolderId,
         );
       }
     }
@@ -174,7 +187,6 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
     final n = _selected.length;
 
     return Scaffold(
@@ -200,35 +212,17 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
         itemCount: _samples.length,
         itemBuilder: (context, i) {
           final f = _samples[i];
-          final isDup = state.findByName(f.name) != null;
           return CheckboxListTile(
             value: _selected.contains(f.id),
             onChanged: (v) => setState(() {
               v == true ? _selected.add(f.id) : _selected.remove(f.id);
             }),
             controlAffinity: ListTileControlAffinity.trailing,
-            secondary: Icon(iconForType(f.type)),
+            secondary: fileTypeIcon(f.type),
             title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Row(
               children: [
                 Text(f.type == 'folder' ? 'Folder' : '${f.sizeMb} MB'),
-                if (isDup) ...[
-                  const SizedBox(width: 8),
-                  Chip(
-                    label: Text(
-                      'Duplicate',
-                      style: TextStyle(color: scheme.secondary),
-                    ),
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    labelStyle: const TextStyle(fontSize: 11),
-                    avatar: Icon(
-                      Icons.content_copy_rounded,
-                      size: 14,
-                      color: scheme.secondary,
-                    ),
-                  ),
-                ],
               ],
             ),
           );
@@ -280,7 +274,9 @@ class _CreateFileDialogState extends State<_CreateFileDialog> {
           : null;
     });
     if (_nameErr != null || _sizeErr != null) return;
-    if (_type != 'folder' && !name.contains('.')) name = '$name.txt';
+    if (_type != 'folder' && !name.contains('.')) {
+      name = '$name.${extensionForType(_type)}';
+    }
     Navigator.of(context).pop(PickerFile(widget.idSeed, name, _type, size!));
   }
 
@@ -311,6 +307,7 @@ class _CreateFileDialogState extends State<_CreateFileDialog> {
             items: const [
               DropdownMenuItem(value: 'docs', child: Text('Docs')),
               DropdownMenuItem(value: 'image', child: Text('Image')),
+              DropdownMenuItem(value: 'video', child: Text('Video')),
               DropdownMenuItem(value: 'file', child: Text('File')),
             ],
             onChanged: (value) {

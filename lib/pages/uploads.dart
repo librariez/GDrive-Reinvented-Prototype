@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../mockfile/app_state.dart';
-import '../services/feedback_sound.dart';
+import '../mockfile/file_type_icon.dart';
 import '../services/upload_item_extensions.dart';
+import '../upload_picker/utils/file_type_utils.dart';
 
 enum UploadFilter { all, active, completed, failed }
 
@@ -18,8 +19,37 @@ class UploadsPage extends StatefulWidget {
 class _UploadsPageState extends State<UploadsPage> {
   UploadFilter _filter = UploadFilter.all;
 
+  void _showUploadInformation(UploadItem item) {
+    final appState = widget.appState;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(item.fileName),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('File size: ${item.sizeMb} MB'),
+            const SizedBox(height: 8),
+            Text(
+              'Storage: ${appState.usedStorageMb} / ${appState.maxStorageMb} MB',
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return ListenableBuilder(
       listenable: widget.appState,
       builder: (context, _) {
@@ -44,7 +74,7 @@ class _UploadsPageState extends State<UploadsPage> {
         };
 
         return ColoredBox(
-          color: const Color(0xFFF8FAFD),
+          color: scheme.surfaceContainer,
           child: Column(
             children: [
               Container(
@@ -54,8 +84,8 @@ class _UploadsPageState extends State<UploadsPage> {
                   vertical: 10,
                 ),
                 color: appState.isWifiConnected
-                    ? Colors.grey.shade100
-                    : Colors.red.shade50,
+                    ? scheme.surface
+                    : scheme.errorContainer,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -67,55 +97,32 @@ class _UploadsPageState extends State<UploadsPage> {
                               : Icons.wifi_off,
                           size: 18,
                           color: appState.isWifiConnected
-                              ? Colors.green.shade700
-                              : Colors.red.shade700,
+                              ? scheme.primary
+                              : scheme.error,
                         ),
                         const SizedBox(width: 6),
                         Text(
                           appState.isWifiConnected
                               ? 'Wi-Fi Connected'
                               : 'Offline',
-                          style: TextStyle(
+                          style: theme.textTheme.bodySmall?.copyWith(
                             fontSize: 12,
-                            fontWeight: FontWeight.w600,
                             color: appState.isWifiConnected
-                                ? Colors.green.shade800
-                                : Colors.red.shade800,
+                                ? scheme.primary
+                                : scheme.error,
                           ),
                         ),
                       ],
                     ),
                     Text(
                       'Storage: ${appState.usedStorageMb} / ${appState.maxStorageMb} MB',
-                      style: const TextStyle(
+                      style: theme.textTheme.bodySmall?.copyWith(
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
               ),
-              Container(
-                color: Colors.white,
-                child: Row(
-                  children: [
-                    const SizedBox(width: 16),
-                    const Icon(Icons.volume_up_outlined),
-                    const SizedBox(width: 8),
-                    const Expanded(child: Text('Audio cue')),
-                    TextButton(
-                      onPressed: () => FeedbackSound.play(success: true),
-                      child: const Text('Test sound'),
-                    ),
-                    Switch(
-                      value: appState.audioCueEnabled,
-                      onChanged: appState.setAudioCue,
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.all(12),
@@ -127,31 +134,52 @@ class _UploadsPageState extends State<UploadsPage> {
                         child: ChoiceChip(
                           label: Text(labels[filter]!),
                           selected: _filter == filter,
-                          selectedColor: const Color(0xFFD3E3FD),
+                          selectedColor: scheme.tertiaryContainer,
+                          backgroundColor: scheme.secondaryContainer,
+                          labelStyle: TextStyle(
+                            color: _filter == filter
+                                ? scheme.surface
+                                : scheme.onSurface,
+                          ),
+                          checkmarkColor: scheme.surface,
                           onSelected: (_) => setState(() => _filter = filter),
                         ),
                       ),
                   ],
                 ),
               ),
+              if (completed.isNotEmpty || failed.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 16, 6),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: appState.deleteAllUploadHistory,
+                      icon: const Icon(Icons.delete_sweep_outlined),
+                      label: const Text('Delete all from history'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.error,
+                      ),
+                    ),
+                  ),
+                ),
               Expanded(
                 child: shown.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
                               Icons.cloud_upload_outlined,
                               size: 48,
-                              color: Colors.grey,
+                              color: scheme.onSurfaceVariant,
                             ),
                             SizedBox(height: 12),
                             Text(
                               'No uploads here yet',
                               style: TextStyle(
                                 fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.black54,
+                                color: scheme.onSurfaceVariant,
                               ),
                             ),
                           ],
@@ -161,16 +189,16 @@ class _UploadsPageState extends State<UploadsPage> {
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                         itemCount: shown.length,
                         separatorBuilder: (_, _) =>
-                            const Divider(height: 1, color: Color(0xFFE0E2E7)),
+                            Divider(height: 1, color: scheme.outlineVariant),
                         itemBuilder: (context, index) {
                           final item = shown[index];
                           final isError = item.isUnsuccessful;
                           final isDone = item.isDone;
-                          final color = isDone
-                              ? const Color(0xFF1E6B3A)
-                              : isError
-                              ? const Color(0xFFB3261E)
-                              : const Color(0xFF1967D2);
+                          final color = isError
+                              ? scheme.error
+                              : isDone
+                              ? scheme.primary
+                              : scheme.secondary;
                           final statusLabel = switch (item.status) {
                             UploadStatus.queued => 'Waiting in queue',
                             UploadStatus.uploading => 'Uploading',
@@ -181,16 +209,16 @@ class _UploadsPageState extends State<UploadsPage> {
                           };
 
                           return Material(
-                            color: Colors.white,
+                            color: scheme.surface,
                             child: ListTile(
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 4,
                               ),
-                              leading: isDone
-                                  ? Icon(
-                                      Icons.insert_drive_file_outlined,
-                                      color: color,
+                              leading: isDone || isError
+                                  ? fileTypeIcon(
+                                      item.fileType ??
+                                          typeFromName(item.fileName),
                                     )
                                   : SizedBox(
                                       width: 44,
@@ -202,14 +230,13 @@ class _UploadsPageState extends State<UploadsPage> {
                                             value: item.progress,
                                             strokeWidth: 3.5,
                                             color: color,
-                                            backgroundColor:
-                                                Colors.grey.shade200,
+                                            backgroundColor: scheme.onSurface
+                                                .withValues(alpha: 0.12),
                                           ),
                                           Text(
                                             '${item.percent}%',
                                             style: const TextStyle(
                                               fontSize: 10,
-                                              fontWeight: FontWeight.bold,
                                             ),
                                           ),
                                         ],
@@ -219,25 +246,32 @@ class _UploadsPageState extends State<UploadsPage> {
                                 item.fileName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: scheme.onSurface,
                                 ),
                               ),
                               subtitle: Text(
                                 isDone
-                                    ? '${item.sizeMb} MB uploaded'
+                                    ? '${item.sizeMb} MB uploaded · ${item.speedMbPerSecond.toStringAsFixed(1)} MB/s'
                                     : item.errorReason ??
                                           (item.status == UploadStatus.uploading
-                                              ? 'Less than a minute remaining • ${item.sizeMb} MB'
-                                              : '$statusLabel • ${item.sizeMb} MB'),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: isError ? color : Colors.black87,
+                                              ? '${item.speedMbPerSecond.toStringAsFixed(1)} MB/s · ${item.remainingTimeLabel} • ${item.sizeMb} MB'
+                                              : '$statusLabel • ${item.sizeMb} MB · ${item.speedMbPerSecond.toStringAsFixed(1)} MB/s'),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: isError
+                                      ? color
+                                      : scheme.onSurfaceVariant,
                                 ),
                               ),
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
+                                  IconButton(
+                                    tooltip: 'View information',
+                                    icon: const Icon(Icons.info_outline),
+                                    onPressed: () =>
+                                        _showUploadInformation(item),
+                                  ),
                                   if (isError)
                                     IconButton(
                                       tooltip: 'Retry',
@@ -261,7 +295,14 @@ class _UploadsPageState extends State<UploadsPage> {
                                       onPressed: () =>
                                           appState.resumeUpload(item.id),
                                     ),
-                                  if (!isDone)
+                                  if (isDone || isError)
+                                    IconButton(
+                                      tooltip: 'Delete from history',
+                                      icon: const Icon(Icons.delete_outline),
+                                      onPressed: () => appState
+                                          .deleteUploadHistoryItem(item.id),
+                                    )
+                                  else
                                     IconButton(
                                       tooltip: 'Cancel',
                                       icon: const Icon(Icons.close),

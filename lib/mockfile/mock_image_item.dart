@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'file_type_icon.dart';
 
 class MockImage extends StatelessWidget {
   const MockImage({
@@ -18,7 +19,7 @@ class MockImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = AppTheme.lightTheme.colorScheme;
     final theme = AppTheme.lightTheme;
-    final icon = Icon(Icons.image, color: Color.fromARGB(255, 255, 75, 4));
+    final icon = fileTypeIcon('image');
     final more = IconButton(
       icon: const Icon(Icons.more_vert),
       onPressed: onMore,

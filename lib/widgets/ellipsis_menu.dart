@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../mockfile/app_state.dart';
 import '../mockfile/mock_file_item.dart';
+import '../mockfile/file_type_icon.dart';
 import '/theme/app_theme.dart';
 
 enum MenuSource { files, home, shared }
@@ -50,18 +51,7 @@ Future<void> showItemActionsSheet(
         children: [
           // File name and icon header
           ListTile(
-            leading: item.type == 'docs'
-                ? Image.asset('lib/assets/docs.png', width: 24, height: 24)
-                : Icon(
-                    item.type == 'folder'
-                        ? Icons.folder
-                        : item.type == 'image'
-                        ? Icons.image
-                        : Icons.insert_drive_file,
-                    color: item.type == 'image'
-                        ? const Color.fromARGB(255, 255, 75, 4)
-                        : theme.colorScheme.onSurfaceVariant,
-                  ),
+            leading: fileTypeIcon(item.type),
             title: Text(
               item.name,
               maxLines: 1,

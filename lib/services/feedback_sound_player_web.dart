@@ -19,15 +19,21 @@ void initialize() {
 Future<void> prime() async {
   initialize();
   final players = _players.values.toList();
-  final pendingPlays = players.map((audio) {
+
+  for (final audio in players) {
     audio
       ..muted = true
       ..currentTime = 0;
-    return audio.play().toDart;
-  }).toList();
+  }
 
   try {
-    await Future.wait(pendingPlays);
+    await Future.wait(
+      players.map((audio) async {
+        try {
+          await audio.play().toDart;
+        } catch (_) {}
+      }),
+    );
   } finally {
     for (final audio in players) {
       audio

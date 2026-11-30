@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'folder_simulation_page.dart';
 import '../theme/app_theme.dart';
 import '../mockfile/app_state.dart';
 
@@ -56,6 +57,9 @@ class _LinkPreviewPageState extends State<LinkPreviewPage> {
 
     final item = files[itemIndex];
     final isFolder = item.type == 'folder';
+    if (isFolder) {
+      return FolderSimulationPage(folderId: item.id, folderName: item.name);
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(item.name, overflow: TextOverflow.ellipsis)),
@@ -66,7 +70,7 @@ class _LinkPreviewPageState extends State<LinkPreviewPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                isFolder ? Icons.folder_outlined : Icons.image_outlined,
+                Icons.image_outlined,
                 size: 96,
                 color: scheme.onSurfaceVariant,
               ),

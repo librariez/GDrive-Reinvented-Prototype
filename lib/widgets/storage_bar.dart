@@ -46,11 +46,11 @@ class HorizontalBarChart extends StatelessWidget {
   final Color? dividerColor;
 
   const HorizontalBarChart({
-    Key? key,
+    super.key,
     required this.data,
     this.dividerWidth = 2.0,
     this.dividerColor,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

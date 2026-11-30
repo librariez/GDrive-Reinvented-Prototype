@@ -21,7 +21,7 @@ extension UploadPickerAppState on AppState {
         isRecent: true,
       ),
     );
-    notifyListeners();
+    notifyStateChanged();
   }
 
   void enqueueUploads(List<MockFileItem> items) {
@@ -39,7 +39,7 @@ extension UploadPickerAppState on AppState {
       );
       usedStorageMb = (usedStorageMb + item.sizeMb).clamp(0, maxStorageMb);
     }
-    notifyListeners();
+    notifyStateChanged();
   }
 
   void replaceAndEnqueue({

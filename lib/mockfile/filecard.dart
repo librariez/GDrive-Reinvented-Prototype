@@ -5,6 +5,7 @@ import 'mock_file_item.dart';
 import 'mock_docs_item.dart';
 import 'mock_folder_item.dart';
 import 'mock_image_item.dart';
+import 'file_type_icon.dart';
 
 class FileCard extends StatelessWidget {
   const FileCard({
@@ -42,6 +43,7 @@ class FileCard extends StatelessWidget {
       default:
         return _MockFileShell(
           name: item.name,
+          type: item.type,
           isGridView: isGridView,
           onMore: onMore,
         );
@@ -52,11 +54,13 @@ class FileCard extends StatelessWidget {
 class _MockFileShell extends StatelessWidget {
   const _MockFileShell({
     required this.name,
+    required this.type,
     required this.isGridView,
     required this.onMore,
   });
 
   final String name;
+  final String type;
   final bool isGridView;
   final VoidCallback? onMore;
 
@@ -64,10 +68,7 @@ class _MockFileShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = AppTheme.lightTheme.colorScheme;
     final theme = AppTheme.lightTheme;
-    final icon = Icon(
-      Icons.insert_drive_file,
-      color: theme.colorScheme.onSurfaceVariant,
-    );
+    final icon = fileTypeIcon(type);
     final more = IconButton(
       icon: const Icon(Icons.more_vert),
       onPressed: onMore,

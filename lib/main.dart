@@ -1,20 +1,21 @@
-import 'package:gdrive_reinvent/widgets/upload_queue_banner.dart';
-import 'package:gdrive_reinvent/widgets/demo_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import 'widgets/upload_feedback_listener.dart';
-import 'widgets/upload_status_banner.dart';
-import 'theme/app_theme.dart';
+import 'flows/shared_link_flow.dart';
+import 'mockfile/app_state.dart';
+import 'pages/documentation.dart';
 import 'pages/files.dart';
 import 'pages/home.dart';
 import 'pages/shared.dart';
 import 'pages/uploads.dart';
-import 'mockfile/app_state.dart';
-import '../upload_picker/widgets/add_fab.dart';
-import '../widgets/storage_bar.dart';
 import 'services/feedback_sound.dart';
-import 'flows/shared_link_flow.dart';
+import 'theme/app_theme.dart';
+import 'upload_picker/widgets/add_fab.dart';
+import 'widgets/demo_button.dart';
+import 'widgets/storage_bar.dart';
+import 'widgets/upload_feedback_listener.dart';
+import 'widgets/upload_queue_banner.dart';
+import 'widgets/upload_status_banner.dart';
 
 void main() {
   FeedbackSound.initialize();
@@ -30,6 +31,8 @@ class GDrive extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final showDemoButton = context.watch<AppState>().showDemoButton;
+
     return MaterialApp(
       title: 'Gdrive Reinvented',
       debugShowCheckedModeBanner: false,
@@ -39,6 +42,7 @@ class GDrive extends StatelessWidget {
       home: const Page(),
       builder: (_, child) => _DemoButtonOverlay(
         navigatorKey: _navigatorKey,
+        enabled: showDemoButton,
         child: child ?? const SizedBox.shrink(),
       ),
     );
@@ -46,10 +50,15 @@ class GDrive extends StatelessWidget {
 }
 
 class _DemoButtonOverlay extends StatefulWidget {
-  const _DemoButtonOverlay({required this.navigatorKey, required this.child});
+  const _DemoButtonOverlay({
+    required this.navigatorKey,
+    required this.enabled,
+    required this.child,
+  });
 
   final Widget child;
   final GlobalKey<NavigatorState> navigatorKey;
+  final bool enabled;
 
   @override
   State<_DemoButtonOverlay> createState() => _DemoButtonOverlayState();
@@ -60,7 +69,19 @@ class _DemoButtonOverlayState extends State<_DemoButtonOverlay> {
   bool _demoButtonExpanded = false;
 
   @override
+  void didUpdateWidget(covariant _DemoButtonOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled && _demoButtonExpanded) {
+      _demoButtonExpanded = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (!widget.enabled) {
+      return widget.child;
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final buttonWidth = _demoButtonExpanded
@@ -73,7 +94,9 @@ class _DemoButtonOverlayState extends State<_DemoButtonOverlay> {
         final maxLeft = (constraints.maxWidth - buttonWidth - rightInset)
             .clamp(0.0, constraints.maxWidth)
             .toDouble();
-        final maxTop = constraints.maxHeight - buttonHeight;
+        final maxTop = (constraints.maxHeight - buttonHeight)
+            .clamp(0.0, constraints.maxHeight)
+            .toDouble();
         final left = _demoButtonOffset.dx.clamp(0.0, maxLeft).toDouble();
         final top = _demoButtonOffset.dy.clamp(0.0, maxTop).toDouble();
 
@@ -127,16 +150,36 @@ class Page extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final scheme = AppTheme.lightTheme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     final isGrid = state.isGridView;
+    final showHorizontalBar =
+        state.visibleQueueItems.isNotEmpty ||
+        state.uploadQueue.any((item) => item.status == UploadStatus.completed);
 
     void openUploadsPage() {
       Navigator.push(
         context,
         MaterialPageRoute(
           builder: (_) => Scaffold(
-            appBar: AppBar(title: const Text('Uploads')),
-            body: UploadsPage(appState: state),
+            backgroundColor: scheme.surface,
+            appBar: AppBar(
+              backgroundColor: scheme.surfaceContainer,
+              title: Text(
+                'Uploads',
+                style: textTheme.bodyLarge?.copyWith(
+                  fontFamily: 'GoogleSans',
+                  fontWeight: FontWeight.normal,
+                ),
+              ),
+            ),
+            body: DefaultTextStyle.merge(
+              style: const TextStyle(
+                fontFamily: 'GoogleSans',
+                fontWeight: FontWeight.normal,
+              ),
+              child: UploadsPage(appState: state),
+            ),
           ),
         ),
       );
@@ -146,6 +189,7 @@ class Page extends StatelessWidget {
       onViewHistory: openUploadsPage,
       child: Scaffold(
         appBar: AppBar(
+          backgroundColor: scheme.surfaceContainer,
           leading: Builder(
             builder: (context) {
               return IconButton(
@@ -156,8 +200,21 @@ class Page extends StatelessWidget {
               );
             },
           ),
+          title: Text(
+            switch (state.currentTabIndex) {
+              0 => 'Home',
+              1 => 'Shared',
+              2 => 'Files',
+              _ => 'Home',
+            },
+            style: textTheme.bodyLarge?.copyWith(
+              fontFamily: 'GoogleSans',
+              fontWeight: FontWeight.normal,
+            ),
+          ),
           actions: [
             Material(
+              color: Colors.transparent,
               child: Ink(
                 width: 55,
                 height: 40,
@@ -165,8 +222,8 @@ class Page extends StatelessWidget {
                   color: !isGrid
                       ? scheme.tertiaryContainer
                       : scheme.secondaryContainer,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadiusGeometry.only(
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(100),
                       topRight: Radius.circular(20),
                       bottomLeft: Radius.circular(100),
@@ -187,8 +244,9 @@ class Page extends StatelessWidget {
                 ),
               ),
             ),
-            Padding(padding: EdgeInsetsGeometry.all(2.5)),
+            const SizedBox(width: 5),
             Material(
+              color: Colors.transparent,
               child: Ink(
                 width: 55,
                 height: 40,
@@ -196,8 +254,8 @@ class Page extends StatelessWidget {
                   color: isGrid
                       ? scheme.tertiaryContainer
                       : scheme.secondaryContainer,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadiusGeometry.only(
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(20),
                       topRight: Radius.circular(100),
                       bottomLeft: Radius.circular(20),
@@ -224,7 +282,7 @@ class Page extends StatelessWidget {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              ListTile(
+              const ListTile(
                 title: Row(
                   children: [
                     Text(
@@ -273,13 +331,26 @@ class Page extends StatelessWidget {
                   ],
                 ),
               ),
-              Divider(color: Color(0xFF18171C)),
+              const Divider(color: Color(0xFF18171C)),
               ListTile(
-                leading: Icon(Icons.upload),
+                leading: const Icon(Icons.upload),
                 title: const Text('Uploads'),
                 onTap: () {
                   Navigator.pop(context);
                   openUploadsPage();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.menu_book_outlined),
+                title: const Text('Documentation and FAQs'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const DocumentationPage(),
+                    ),
+                  );
                 },
               ),
               SwitchListTile(
@@ -288,18 +359,28 @@ class Page extends StatelessWidget {
                 value: state.audioCueEnabled,
                 onChanged: state.setAudioCue,
               ),
-            const StorageBar(),
+              SwitchListTile(
+                secondary: const Icon(Icons.tune),
+                title: const Text('Demo button'),
+                value: state.showDemoButton,
+                onChanged: state.setShowDemoButton,
+              ),
+              const StorageBar(),
             ],
           ),
-          
         ),
-        //upload file button
         floatingActionButton: AddFab(),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             UploadQueueBanner(appState: state, onTapViewQueue: openUploadsPage),
             UploadStatusBanner(onOpenHistory: openUploadsPage),
+            if (showHorizontalBar)
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: scheme.primary,
+              ),
             NavigationBar(
               selectedIndex: state.currentTabIndex < 3
                   ? state.currentTabIndex
@@ -319,7 +400,7 @@ class Page extends StatelessWidget {
                 NavigationDestination(
                   icon: Icon(Icons.folder_outlined),
                   selectedIcon: Icon(Icons.folder),
-                  label: 'File',
+                  label: 'Files',
                 ),
               ],
             ),

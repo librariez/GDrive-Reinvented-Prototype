@@ -8,12 +8,14 @@ class MockFileItem {
     this.isRecent = false,
     this.isHidden = false,
     this.openedViaLink = false,
+    this.parentFolderId,
   });
 
   final String id;
   final String name;
   final String type;
   final int sizeMb;
+  final String? parentFolderId;
 
   bool isShared;
   bool isRecent;

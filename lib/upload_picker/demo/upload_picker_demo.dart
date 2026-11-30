@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../mockfile/app_state.dart';
+import '../../mockfile/file_type_icon.dart';
 import '../../theme/app_theme.dart';
-import '../utils/file_type_utils.dart';
 import '../widgets/add_fab.dart';
 
 void main() {
@@ -38,7 +38,7 @@ class _UploadPickerDemoHome extends StatelessWidget {
           ),
           for (final f in state.files)
             ListTile(
-              leading: Icon(iconForType(f.type)),
+              leading: fileTypeIcon(f.type),
               title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text('${f.sizeMb} MB'),
             ),
