@@ -7,10 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 void main() {
-  test('shared link uses the app URI scheme and encodes item IDs', () {
+  test('shared link uses HTTPS and encodes item IDs', () {
     final link = sharedLinkUriFor('folder with spaces');
 
-    expect(link.toString(), 'gdrive-reinvent://share/folder%20with%20spaces');
+    expect(
+      link.toString(),
+      'https://librariez.github.io/test.github.io/share/folder%20with%20spaces',
+    );
     expect(sharedLinkItemIdFromRoute(link.toString()), 'folder with spaces');
     expect(
       sharedLinkItemIdFromRoute('/share/folder%20with%20spaces'),
@@ -18,6 +21,12 @@ void main() {
     );
     expect(
       sharedLinkItemIdFromRoute('gdrive-reinvent://share/folder-1'),
+      'folder-1',
+    );
+    expect(
+      sharedLinkItemIdFromRoute(
+        'https://librariez.github.io/test.github.io/share/folder-1',
+      ),
       'folder-1',
     );
   });
@@ -34,7 +43,7 @@ void main() {
     },
   );
 
-  testWidgets('initial custom link opens the GoRouter share route', (
+  testWidgets('initial HTTPS link opens the GoRouter share route', (
     tester,
   ) async {
     final state = AppState()..setShowDemoButton(false);
@@ -42,7 +51,9 @@ void main() {
       ChangeNotifierProvider<AppState>.value(
         value: state,
         child: app.GDrive(
-          initialLink: Uri.parse('gdrive-reinvent://share/link-folder-1'),
+          initialLink: Uri.parse(
+            'https://librariez.github.io/test.github.io/share/link-folder-1',
+          ),
         ),
       ),
     );
