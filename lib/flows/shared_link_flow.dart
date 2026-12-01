@@ -16,7 +16,7 @@ String sharedLinkRouteFor(String itemId) =>
 Uri sharedLinkUriFor(String itemId) => Uri(
   scheme: 'https',
   host: kSharedLinkHost,
-  pathSegments: ['test.github.io', 'share', itemId],
+  pathSegments: ['share', itemId],
 );
 
 String? sharedLinkItemIdFromRoute(String? routeName) {
@@ -36,12 +36,15 @@ String? sharedLinkItemIdFromRoute(String? routeName) {
   }
 
   final segments = uri.pathSegments;
-  if (uri.scheme == 'https' &&
-      uri.host == kSharedLinkHost &&
-      segments.length == 3 &&
-      segments[0] == 'test.github.io' &&
-      segments[1] == 'share') {
-    return segments[2].isEmpty ? null : segments[2];
+  if (uri.scheme == 'https' && uri.host == kSharedLinkHost) {
+    if (segments.length == 2 && segments[0] == 'share') {
+      return segments[1].isEmpty ? null : segments[1];
+    }
+    if (segments.length == 3 &&
+        segments[0] == 'test.github.io' &&
+        segments[1] == 'share') {
+      return segments[2].isEmpty ? null : segments[2];
+    }
   }
 
   if (segments.length != 2 || segments.first != 'share') return null;

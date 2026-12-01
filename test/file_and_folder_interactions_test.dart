@@ -393,9 +393,7 @@ void main() {
     await tester.tap(find.text('Generate link'));
     await tester.pumpAndSettle();
     expect(
-      find.text(
-        'https://librariez.github.io/test.github.io/share/link-folder-2',
-      ),
+      find.text('https://librariez.github.io/share/link-folder-2'),
       findsOneWidget,
     );
 

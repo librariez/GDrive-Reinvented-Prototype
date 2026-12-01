@@ -42,7 +42,7 @@ android {
 }
 
 val generateDebugAssetLinks = tasks.register("generateDebugAssetLinks") {
-    val outputFile = rootProject.file("../github-pages-root/.well-known/assetlinks.json")
+    val outputFile = rootProject.file("../.well-known/assetlinks.json")
 
     doLast {
         val debugSigning = android.signingConfigs.getByName("debug")

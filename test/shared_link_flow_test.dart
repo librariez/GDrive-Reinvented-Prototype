@@ -13,7 +13,7 @@ void main() {
 
     expect(
       link.toString(),
-      'https://librariez.github.io/test.github.io/share/folder%20with%20spaces',
+      'https://librariez.github.io/share/folder%20with%20spaces',
     );
     expect(sharedLinkItemIdFromRoute(link.toString()), 'folder with spaces');
     expect(
@@ -22,6 +22,10 @@ void main() {
     );
     expect(
       sharedLinkItemIdFromRoute('gdrive-reinvent://share/folder-1'),
+      'folder-1',
+    );
+    expect(
+      sharedLinkItemIdFromRoute('https://librariez.github.io/share/folder-1'),
       'folder-1',
     );
     expect(
@@ -53,7 +57,7 @@ void main() {
         value: state,
         child: app.GDrive(
           initialLink: Uri.parse(
-            'https://librariez.github.io/test.github.io/share/link-folder-1',
+            'https://librariez.github.io/share/link-folder-1',
           ),
         ),
       ),
