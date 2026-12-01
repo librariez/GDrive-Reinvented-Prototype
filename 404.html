@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Open shared file - GDrive Reinvented</title>
+    <style>
+      body {
+        align-items: center;
+        background: #f8f9fa;
+        color: #202124;
+        display: flex;
+        font-family: Arial, sans-serif;
+        justify-content: center;
+        margin: 0;
+        min-height: 100vh;
+      }
+
+      main {
+        max-width: 32rem;
+        padding: 2rem;
+        text-align: center;
+      }
+
+      a {
+        color: #1a73e8;
+        display: inline-block;
+        margin: 0.75rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Shared file</h1>
+      <p id="status">Trying to open this link in GDrive Reinvented.</p>
+      <a id="open-app" hidden>Open in Android app</a>
+      <a href="/GDrive-Reinvented-Prototype/">GDrive Reinvented home</a>
+    </main>
+    <script>
+      const segments = window.location.pathname.split('/').filter(Boolean);
+      const shareIndex = segments[0] === 'GDrive-Reinvented-Prototype' ? 1 : 0;
+      const itemIdSegment = segments[shareIndex + 1];
+
+      if (segments[shareIndex] === 'share' && itemIdSegment) {
+        let itemId;
+        try {
+          itemId = decodeURIComponent(itemIdSegment);
+        } catch {
+          itemId = '';
+        }
+
+        if (itemId) {
+          const appLink = `gdrive-reinvent://share/${encodeURIComponent(itemId)}`;
+          const openAppLink = document.getElementById('open-app');
+          openAppLink.href = appLink;
+          openAppLink.hidden = false;
+          window.location.href = appLink;
+          window.setTimeout(() => {
+            document.getElementById('status').textContent =
+              'If the app did not open, use the link below.';
+          }, 1200);
+        }
+      } else {
+        document.getElementById('status').textContent =
+          'This page could not find a shared file.';
+      }
+    </script>
+  </body>
+</html>
