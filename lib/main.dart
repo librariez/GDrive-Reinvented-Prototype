@@ -243,14 +243,12 @@ class Page extends StatelessWidget {
               title: Text(
                 'Uploads',
                 style: textTheme.bodyLarge?.copyWith(
-                  fontFamily: 'GoogleSans',
                   fontWeight: FontWeight.normal,
                 ),
               ),
             ),
             body: DefaultTextStyle.merge(
               style: const TextStyle(
-                fontFamily: 'GoogleSans',
                 fontWeight: FontWeight.normal,
               ),
               child: UploadsPage(appState: state),
@@ -283,7 +281,6 @@ class Page extends StatelessWidget {
               _ => 'Home',
             },
             style: textTheme.bodyLarge?.copyWith(
-              fontFamily: 'GoogleSans',
               fontWeight: FontWeight.normal,
             ),
           ),
@@ -374,7 +371,7 @@ class Page extends StatelessWidget {
                 }),
               ),
               child: ListView(
-                padding: EdgeInsets.zero,
+                padding: EdgeInsets.fromLTRB(0, 15, 0, 0),
                 children: [
                   const ListTile(
                     title: Row(
@@ -383,51 +380,60 @@ class Page extends StatelessWidget {
                           'G',
                           style: TextStyle(
                             color: Color(0xFF4285F4),
-                            fontWeight: FontWeight.w200,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 20,
                           ),
                         ),
                         Text(
                           'o',
                           style: TextStyle(
                             color: Color(0xFFEA4335),
-                            fontWeight: FontWeight.w200,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 20,
                           ),
                         ),
                         Text(
                           'o',
                           style: TextStyle(
                             color: Color(0xFFFBBC05),
-                            fontWeight: FontWeight.w200,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 20,
                           ),
                         ),
                         Text(
                           'g',
                           style: TextStyle(
                             color: Color(0xFF4285F4),
-                            fontWeight: FontWeight.w200,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 20,
                           ),
                         ),
                         Text(
                           'l',
                           style: TextStyle(
                             color: Color(0xFF34A853),
-                            fontWeight: FontWeight.w200,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 20,
                           ),
                         ),
                         Text(
                           'e',
                           style: TextStyle(
                             color: Color(0xFFEA4335),
-                            fontWeight: FontWeight.w200,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 20,
                           ),
                         ),
-                        Text(' Drive'),
+                        Text(' Drive',
+                          style: TextStyle(
+                          fontSize: 20,
+                        ),),
                       ],
                     ),
                   ),
                   Divider(
                     height: 16,
-                    thickness: 1.5,
+                    thickness: .5,
                     color: scheme.outline,
                   ),
                   ListTile(

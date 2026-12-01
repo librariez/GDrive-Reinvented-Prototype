@@ -34,21 +34,18 @@ class AppTheme {
           // header
           color: Color(0xFF18171C),
           fontSize: 20,
-          fontFamily: 'GoogleSans',
         ),
         bodyMedium: TextStyle(
           // upload text titles
           color: Color(0xFF18171C),
           fontSize: 16,
-          fontFamily: 'GoogleSans',
         ),
         bodySmall: TextStyle(
           // subtitles
           color: Color(0xFF44454a),
           fontSize: 14,
-          fontFamily: 'GoogleSans',
         ),
-      ),
+      ).apply(fontFamily: 'GoogleSans'),
       filledButtonTheme: FilledButtonThemeData(
         // buttons
         style: ButtonStyle(

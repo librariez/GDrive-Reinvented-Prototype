@@ -41,6 +41,7 @@ Future<void> showItemActionsSheet(
   final state = context.read<AppState>();
   final theme = Theme.of(context);
   final isShared = source == MenuSource.shared;
+  final isHome = source == MenuSource.home;
   final scheme = AppTheme.lightTheme.colorScheme;
   final sizeMb = item.type == 'folder'
       ? state.folderSizeMb(item.id)
@@ -82,7 +83,7 @@ Future<void> showItemActionsSheet(
                 await showSharedLinkDialog(context, itemId: item.id);
               },
             ),
-          if (isShared)
+          if (isShared || isHome)
             ListTile(
               leading: const Icon(Icons.visibility_off_outlined),
               title: Text(
@@ -91,7 +92,11 @@ Future<void> showItemActionsSheet(
               ),
               onTap: () {
                 Navigator.pop(sheetContext);
-                state.hideFromShared(item.id);
+                if (isShared) {
+                  state.hideFromShared(item.id);
+                } else {
+                  state.removeFromRecents(item.id);
+                }
                 messenger.clearSnackBars();
                 late final Timer dismissTimer;
                 final snackBar = messenger.showSnackBar(
@@ -107,7 +112,11 @@ Future<void> showItemActionsSheet(
                       textColor: scheme.onSurfaceVariant,
                       onPressed: () {
                         dismissTimer.cancel();
-                        state.restoreToShared(item.id);
+                        if (isShared) {
+                          state.restoreToShared(item.id);
+                        } else {
+                          state.restoreToRecents(item.id);
+                        }
                       },
                     ),
                   ),

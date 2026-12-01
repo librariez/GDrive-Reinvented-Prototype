@@ -57,8 +57,7 @@ class _LinkPreviewPageState extends State<LinkPreviewPage> {
     }
 
     final item = files[itemIndex];
-    final isFolder = item.type == 'folder';
-    if (isFolder) {
+    if (item.type == 'folder') {
       return FolderSimulationPage(folderId: item.id, folderName: item.name);
     }
 
@@ -73,9 +72,7 @@ class _LinkPreviewPageState extends State<LinkPreviewPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: TextFormField(
-              initialValue: isFolder
-                  ? 'Demo folder has been opened.'
-                  : 'Demo file has been opened.',
+              initialValue: 'Demo file has been opened.',
               readOnly: true,
               showCursor: false,
               decoration: InputDecoration(

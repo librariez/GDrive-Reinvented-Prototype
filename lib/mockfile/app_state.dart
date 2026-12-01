@@ -299,11 +299,19 @@ class AppState extends ChangeNotifier {
   void markRecentlyOpened(String id) {
     final item = _find(id);
     if (item == null) return;
-    item.isRecent = true;
-    files
-      ..remove(item)
-      ..insert(0, item);
+    _markRecentForOpenedItem(item);
     notifyListeners();
+  }
+
+  void _markRecentForOpenedItem(MockFileItem item) {
+    final recentItem = item.type == 'folder' || item.parentFolderId == null
+        ? item
+        : _find(item.parentFolderId!) ?? item;
+    if (!identical(recentItem, item)) item.isRecent = false;
+    recentItem.isRecent = true;
+    files
+      ..remove(recentItem)
+      ..insert(0, recentItem);
   }
 
   void setShowHiddenShared(bool value) {
@@ -317,10 +325,7 @@ class AppState extends ChangeNotifier {
     item.isShared = true;
     item.isHidden = false;
     item.openedViaLink = true;
-    item.isRecent = true;
-    files
-      ..remove(item)
-      ..insert(0, item);
+    _markRecentForOpenedItem(item);
     notifyListeners();
   }
 
