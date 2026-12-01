@@ -16,6 +16,7 @@ Future<DuplicateChoice?> showDuplicateDialog(
       return AlertDialog(
         icon: Icon(Icons.content_copy_rounded, color: cs.primary),
         title: const Text('Duplicate file'),
+        scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -32,13 +33,6 @@ Future<DuplicateChoice?> showDuplicateDialog(
                   style: const TextStyle(fontWeight: FontWeight.w600)),
               const TextSpan(text: ' seems to be a duplicate file.'),
             ])),
-            const SizedBox(height: 12),
-            const Text(
-              'Rename: upload as a new copy\n'
-              'Replace: overwrite the existing file\n'
-              'Keep existing: skip this file',
-              style: TextStyle(fontSize: 13, height: 1.5),
-            ),
           ],
         ),
         actionsOverflowDirection: VerticalDirection.down,
