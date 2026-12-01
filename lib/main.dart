@@ -482,6 +482,7 @@ class Page extends StatelessWidget {
                 color: scheme.primary,
               ),
             NavigationBar(
+              backgroundColor: scheme.surfaceContainer,
               selectedIndex: state.currentTabIndex < 3
                   ? state.currentTabIndex
                   : 0,

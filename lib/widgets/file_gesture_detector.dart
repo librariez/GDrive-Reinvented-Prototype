@@ -45,37 +45,23 @@ class FileGestureDetector extends StatelessWidget {
             return;
           }
 
-          final messenger = ScaffoldMessenger.of(context);
+          context.read<AppState>().markRecentlyOpened(item.id);
           showDialog<void>(
             context: context,
             builder: (dialogContext) => AlertDialog(
               title: Text(item.name),
-              content: const Text('Preview this file in the simulation.'),
+              content: Text('Simulated opening of ${item.name}.'),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    context.read<AppState>().markRecentlyOpened(item.id);
-                    Navigator.pop(dialogContext);
-                    messenger.showSnackBar(
-                      SnackBar(content: Text('Opened ${item.name}')),
-                    );
-                  },
-                  child: const Text('Open'),
+                  child: const Text('Exit'),
                 ),
               ],
             ),
           );
         },
         onLongPress: onMore,
-        child: FileCard(
-          item: item,
-          isGridView: isGridView,
-          onMore: onMore,
-        ),
+        child: FileCard(item: item, isGridView: isGridView, onMore: onMore),
       ),
     );
   }

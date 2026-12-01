@@ -89,6 +89,14 @@ class DocumentationPage extends StatelessWidget {
                 'It shows how much account storage is available and how much '
                 'is currently used.',
           ),
+          const _FaqItem(
+            question: 'Why does the upload complete snackbar not dismiss itself?',
+            answer:
+                'So that users who step away or leave the app running '
+                'can still see that their upload finished when they return. '
+                'You can dismiss it manually at any time by tapping the close '
+                'button or swiping it away.',
+          ),
         ],
       ),
     );

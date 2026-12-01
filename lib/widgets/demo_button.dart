@@ -167,67 +167,70 @@ class _CreateMockFileDialogState extends State<_CreateMockFileDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Create Mock File'),
-      content: Scrollbar(
-        controller: _scrollController,
-        thumbVisibility: true,
-        child: SingleChildScrollView(
+      content: SizedBox(
+        width: 320,
+        child: Scrollbar(
           controller: _scrollController,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: _nameController,
-                autofocus: true,
-                decoration: const InputDecoration(labelText: 'File Name'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _mbController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _scrollController,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: _nameController,
+                  autofocus: true,
+                  decoration: const InputDecoration(labelText: 'File Name'),
                 ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
-                ],
-                decoration: const InputDecoration(
-                  labelText: 'MB file',
-                  suffixText: 'MB',
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _mbController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+                  ],
+                  decoration: const InputDecoration(
+                    labelText: 'MB file',
+                    suffixText: 'MB',
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedType,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'File Type'),
-                items: const [
-                  DropdownMenuItem(value: 'docs', child: Text('Docs (docs)')),
-                  DropdownMenuItem(
-                    value: 'folder',
-                    child: Text('Folder (folder)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'image',
-                    child: Text('Image (image)'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'video',
-                    child: Text('Video (video)'),
-                  ),
-                  DropdownMenuItem(value: 'file', child: Text('File (file)')),
-                ],
-                onChanged: (value) {
-                  if (value != null) setState(() => _selectedType = value);
-                },
-              ),
-              const SizedBox(height: 8),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Shared'),
-                value: _isShared,
-                onChanged: (value) =>
-                    setState(() => _isShared = value ?? false),
-              ),
-            ],
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedType,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'File Type'),
+                  items: const [
+                    DropdownMenuItem(value: 'docs', child: Text('Docs (docs)')),
+                    DropdownMenuItem(
+                      value: 'folder',
+                      child: Text('Folder (folder)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'image',
+                      child: Text('Image (image)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'video',
+                      child: Text('Video (video)'),
+                    ),
+                    DropdownMenuItem(value: 'file', child: Text('File (file)')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _selectedType = value);
+                  },
+                ),
+                const SizedBox(height: 8),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Shared'),
+                  value: _isShared,
+                  onChanged: (value) =>
+                      setState(() => _isShared = value ?? false),
+                ),
+              ],
+            ),
           ),
         ),
       ),

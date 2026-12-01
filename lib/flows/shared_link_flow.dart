@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../mockfile/app_state.dart';
 
-const kSampleLinkItemId = 'link-folder-1';
 const kSharedTabIndex = 1;
 const kSharedLinkScheme = 'gdrive-reinvent';
 const kSharedLinkHost = 'librariez.github.io';
@@ -94,29 +93,7 @@ Future<void> showSharedLinkDialog(
           },
           child: const Text('Copy link'),
         ),
-        FilledButton(
-          onPressed: () {
-            navigator.pop();
-            openSharedLink(context, itemId: itemId);
-          },
-          child: const Text('Open in app'),
-        ),
       ],
     ),
   );
-}
-
-Future<void> openSharedLink(
-  BuildContext context, {
-  String itemId = kSampleLinkItemId,
-}) async {
-  final state = context.read<AppState>();
-  final messenger = ScaffoldMessenger.of(context);
-
-  await GoRouter.of(context).push<void>(sharedLinkRouteFor(itemId));
-
-  state.setTab(kSharedTabIndex);
-  messenger
-    ..clearSnackBars()
-    ..showSnackBar(const SnackBar(content: Text('Added to Shared')));
 }

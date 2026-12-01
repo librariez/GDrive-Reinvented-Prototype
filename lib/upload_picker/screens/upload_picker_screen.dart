@@ -301,48 +301,55 @@ class _CreateFileDialogState extends State<_CreateFileDialog> {
     final scheme = AppTheme.lightTheme.colorScheme;
     return AlertDialog(
       title: const Text('Create mock file'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _name,
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: 'File name (e.g. Notes.pdf)',
-              errorText: _nameErr,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _type,
-            decoration: const InputDecoration(
-              labelText: 'File type',
-              border: OutlineInputBorder(),
-            ),
-            items: const [
-              DropdownMenuItem(value: 'docs', child: Text('Docs')),
-              DropdownMenuItem(value: 'image', child: Text('Image')),
-              DropdownMenuItem(value: 'video', child: Text('Video')),
-              DropdownMenuItem(value: 'file', child: Text('File')),
-            ],
-            onChanged: (value) {
-              if (value != null) setState(() => _type = value);
-            },
-          ),
-          if (_type != 'folder') ...[
-            const SizedBox(height: 12),
+      content: SizedBox(
+        width: 320,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
             TextField(
-              controller: _size,
-              keyboardType: TextInputType.number,
+              controller: _name,
+              autofocus: true,
               decoration: InputDecoration(
-                labelText: 'Size in MB (150+ tests Storage full)',
-                errorText: _sizeErr,
+                labelText: 'File name (e.g. Notes.pdf)',
+                errorText: _nameErr,
+                errorMaxLines: 1,
+                helperText: ' ',
                 border: const OutlineInputBorder(),
               ),
             ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _type,
+              decoration: const InputDecoration(
+                labelText: 'File type',
+                border: OutlineInputBorder(),
+              ),
+              items: const [
+                DropdownMenuItem(value: 'docs', child: Text('Docs')),
+                DropdownMenuItem(value: 'image', child: Text('Image')),
+                DropdownMenuItem(value: 'video', child: Text('Video')),
+                DropdownMenuItem(value: 'file', child: Text('File')),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => _type = value);
+              },
+            ),
+            if (_type != 'folder') ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _size,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Size in MB (150+ tests Storage full)',
+                  errorText: _sizeErr,
+                  errorMaxLines: 1,
+                  helperText: ' ',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
       actions: [
         TextButton(
