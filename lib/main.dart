@@ -162,7 +162,7 @@ class _DemoButtonOverlayState extends State<_DemoButtonOverlay> {
             ? (constraints.maxWidth * 0.85).clamp(0.0, 360.0).toDouble()
             : 40.0;
         final buttonHeight = _demoButtonExpanded
-            ? (constraints.maxHeight * 0.75).clamp(0.0, 600.0).toDouble()
+            ? (constraints.maxHeight * 0.6).clamp(0.0, 480.0).toDouble()
             : 40.0;
         final rightInset = MediaQuery.paddingOf(context).right;
         final maxLeft = (constraints.maxWidth - buttonWidth - rightInset)
@@ -425,7 +425,11 @@ class Page extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Divider(color: scheme.outlineVariant),
+                  Divider(
+                    height: 16,
+                    thickness: 1.5,
+                    color: scheme.outline,
+                  ),
                   ListTile(
                     leading: const Icon(Icons.upload),
                     title: const Text('Uploads'),

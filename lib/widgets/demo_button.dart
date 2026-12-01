@@ -2,9 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../flows/shared_link_flow.dart';
 import '../mockfile/app_state.dart';
-import '../services/feedback_sound.dart';
 
 class DemoButton extends StatefulWidget {
   const DemoButton({super.key, this.onExpandedChanged, this.navigatorKey});
@@ -38,50 +36,6 @@ class _DemoButtonState extends State<DemoButton> {
           isShared: isShared,
           sizeMb: sizeMb,
         ),
-      ),
-    );
-  }
-
-  Future<void> _showSharedLinkDialog(BuildContext context) async {
-    final itemId = kSampleLinkItemId;
-    final link = sharedLinkUriFor(itemId);
-    final navigationContext = widget.navigatorKey?.currentContext ?? context;
-    final navigator = Navigator.of(navigationContext);
-    final messenger = ScaffoldMessenger.of(navigationContext);
-
-    await showDialog<void>(
-      context: navigationContext,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Share link'),
-        content: SelectableText(link.toString()),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              try {
-                await Clipboard.setData(ClipboardData(text: link.toString()));
-              } catch (error) {
-                messenger.showSnackBar(
-                  SnackBar(content: Text('Could not copy link: $error')),
-                );
-                return;
-              }
-
-              if (!dialogContext.mounted) return;
-              navigator.pop();
-              messenger.showSnackBar(
-                const SnackBar(content: Text('Link copied')),
-              );
-            },
-            child: const Text('Copy link'),
-          ),
-          FilledButton(
-            onPressed: () {
-              navigator.pop();
-              openSharedLink(navigationContext, itemId: itemId);
-            },
-            child: const Text('Open in app'),
-          ),
-        ],
       ),
     );
   }
@@ -171,56 +125,6 @@ class _DemoButtonState extends State<DemoButton> {
                         },
                         icon: const Icon(Icons.restart_alt),
                         label: const Text('Reset Data'),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => _showSharedLinkDialog(context),
-                        icon: const Icon(Icons.link),
-                        label: const Text('Generate shared link'),
-                      ),
-                      const Divider(),
-                      TextButton.icon(
-                        onPressed: () => FeedbackSound.play(success: true),
-                        icon: const Icon(Icons.volume_up),
-                        label: const Text('Test Sound (Chime)'),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => FeedbackSound.play(success: false),
-                        icon: const Icon(Icons.error_outline),
-                        label: const Text('Test Sound (Error)'),
-                      ),
-                      const Divider(),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
-                        child: Text(
-                          'Storage: ${appState.usedStorageMb} / ${appState.maxStorageMb} MB',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () {
-                          context.read<AppState>().enqueueUpload(
-                            fileName: 'HCI_Prototype_Report.pdf',
-                            sizeMb: 15,
-                          );
-                        },
-                        icon: const Icon(Icons.upload_file),
-                        label: const Text('Upload Normal File (15 MB)'),
-                      ),
-                      TextButton.icon(
-                        onPressed: () {
-                          context.read<AppState>().enqueueUpload(
-                            fileName: 'Demo_Video_4K.mp4',
-                            sizeMb: 150,
-                          );
-                        },
-                        icon: const Icon(Icons.video_file_outlined),
-                        label: const Text('Upload Large File (150 MB)'),
                       ),
                     ],
                   ),

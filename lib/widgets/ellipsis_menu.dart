@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../flows/shared_link_flow.dart';
 import '../mockfile/app_state.dart';
 import '../mockfile/mock_file_item.dart';
 import '../mockfile/file_type_icon.dart';
@@ -72,6 +73,15 @@ Future<void> showItemActionsSheet(
           ),
           const Divider(height: 1),
 
+          if (item.type == 'folder')
+            ListTile(
+              leading: const Icon(Icons.link),
+              title: Text('Generate link', style: theme.textTheme.bodyMedium),
+              onTap: () async {
+                Navigator.pop(sheetContext);
+                await showSharedLinkDialog(context, itemId: item.id);
+              },
+            ),
           if (isShared)
             ListTile(
               leading: const Icon(Icons.visibility_off_outlined),
@@ -152,9 +162,7 @@ Future<void> showItemActionsSheet(
                   color: theme.colorScheme.error,
                 ),
               ),
-              subtitle: item.type == 'folder'
-                  ? null
-                  : Text('Free $sizeMb MB'),
+              subtitle: item.type == 'folder' ? null : Text('Free $sizeMb MB'),
               onTap: () {
                 Navigator.pop(sheetContext);
                 final deletedFiles = state.deleteFile(item.id);

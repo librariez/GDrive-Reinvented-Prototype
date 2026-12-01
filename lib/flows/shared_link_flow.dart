@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -45,6 +46,61 @@ String? sharedLinkItemIdFromRoute(String? routeName) {
 
   if (segments.length != 2 || segments.first != 'share') return null;
   return segments.last.isEmpty ? null : segments.last;
+}
+
+void returnToShared(BuildContext context) {
+  context.read<AppState>().setTab(kSharedTabIndex);
+  final router = GoRouter.of(context);
+  if (router.canPop()) {
+    router.pop();
+  } else {
+    router.go('/');
+  }
+}
+
+Future<void> showSharedLinkDialog(
+  BuildContext context, {
+  required String itemId,
+}) async {
+  final link = sharedLinkUriFor(itemId);
+  final navigator = Navigator.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Share link'),
+      content: SelectableText(link.toString()),
+      actions: [
+        TextButton(
+          onPressed: () async {
+            try {
+              await Clipboard.setData(ClipboardData(text: link.toString()));
+            } catch (error) {
+              messenger.showSnackBar(
+                SnackBar(content: Text('Could not copy link: $error')),
+              );
+              return;
+            }
+
+            if (!dialogContext.mounted) return;
+            navigator.pop();
+            messenger.showSnackBar(
+              const SnackBar(content: Text('Link copied')),
+            );
+          },
+          child: const Text('Copy link'),
+        ),
+        FilledButton(
+          onPressed: () {
+            navigator.pop();
+            openSharedLink(context, itemId: itemId);
+          },
+          child: const Text('Open in app'),
+        ),
+      ],
+    ),
+  );
 }
 
 Future<void> openSharedLink(

@@ -12,7 +12,9 @@ class FilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final items =
-        state.files.where((item) => item.parentFolderId == null).toList()
+        state.files
+            .where((item) => item.parentFolderId == null && item.showInFiles)
+            .toList()
           ..sort((a, b) {
             final aIsFolder = a.type == 'folder';
             final bIsFolder = b.type == 'folder';

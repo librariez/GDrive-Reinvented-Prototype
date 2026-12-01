@@ -114,6 +114,7 @@ class AppState extends ChangeNotifier {
       type: type,
       sizeMb: sizeMb,
       isShared: isShared,
+      showInFiles: !isShared,
       isRecent: true,
       parentFolderId: parentFolderId,
     );

@@ -338,4 +338,68 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     state.dispose();
   });
+
+  testWidgets('shared mock files appear in Shared but not Files', (
+    tester,
+  ) async {
+    final state = AppState()..setAudioCue(false);
+    state.addFile(
+      name: 'Shared mock.pdf',
+      type: 'file',
+      sizeMb: 3,
+      isShared: true,
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(home: Scaffold(body: FilePage())),
+      ),
+    );
+
+    expect(find.text('Shared mock.pdf'), findsNothing);
+    expect(
+      state.sharedItems.any((item) => item.name == 'Shared mock.pdf'),
+      isTrue,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
+
+  testWidgets('folder dots menu generates a link for that folder', (
+    tester,
+  ) async {
+    final state = AppState()..setAudioCue(false);
+    final folder = state.files.firstWhere((item) => item.id == 'link-folder-2');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(home: Scaffold(body: FilePage())),
+      ),
+    );
+
+    final folderCard = find.ancestor(
+      of: find.text(folder.name),
+      matching: find.byType(FileGestureDetector),
+    );
+    await tester.tap(
+      find.descendant(of: folderCard, matching: find.byIcon(Icons.more_vert)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Generate link'), findsOneWidget);
+
+    await tester.tap(find.text('Generate link'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'https://librariez.github.io/test.github.io/share/link-folder-2',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
 }

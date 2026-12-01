@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'folder_simulation_page.dart';
+import '../flows/shared_link_flow.dart';
 import '../theme/app_theme.dart';
 import '../mockfile/app_state.dart';
 
@@ -33,7 +34,10 @@ class _LinkPreviewPageState extends State<LinkPreviewPage> {
     final itemIndex = files.indexWhere((file) => file.id == widget.itemId);
     if (itemIndex == -1) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Shared link')),
+        appBar: AppBar(
+          leading: BackButton(onPressed: () => returnToShared(context)),
+          title: const Text('Shared link'),
+        ),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -45,8 +49,8 @@ class _LinkPreviewPageState extends State<LinkPreviewPage> {
                 const Text('This link is invalid or the file is unavailable.'),
                 const SizedBox(height: 24),
                 FilledButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Back to app'),
+                  onPressed: () => returnToShared(context),
+                  child: const Text('Back to Shared'),
                 ),
               ],
             ),
@@ -62,7 +66,10 @@ class _LinkPreviewPageState extends State<LinkPreviewPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(item.name, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => returnToShared(context)),
+        title: Text(item.name, overflow: TextOverflow.ellipsis),
+      ),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -89,8 +96,8 @@ class _LinkPreviewPageState extends State<LinkPreviewPage> {
               ),
               const SizedBox(height: 24),
               FilledButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Back to app'),
+                onPressed: () => returnToShared(context),
+                child: const Text('Back to Shared'),
               ),
             ],
           ),
