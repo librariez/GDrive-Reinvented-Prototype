@@ -8,7 +8,8 @@ import '../mockfile/app_state.dart';
 const kSharedTabIndex = 1;
 const kSharedLinkScheme = 'gdrive-reinvent';
 const kSharedLinkHost = 'librariez.github.io';
-const kSharedLinkProjectPath = 'hci.github.io';
+const kSharedLinkProjectPath = 'GDrive-Reinvented-Prototype';
+const kLegacySharedLinkProjectPaths = {'hci.github.io', 'test.github.io'};
 
 String sharedLinkRouteFor(String itemId) =>
     '/share/${Uri.encodeComponent(itemId)}';
@@ -41,8 +42,8 @@ String? sharedLinkItemIdFromRoute(String? routeName) {
       return segments[1].isEmpty ? null : segments[1];
     }
     if (segments.length == 3 &&
-        (segments[0] == 'test.github.io' ||
-            segments[0] == kSharedLinkProjectPath) &&
+        (segments[0] == kSharedLinkProjectPath ||
+            kLegacySharedLinkProjectPaths.contains(segments[0])) &&
         segments[1] == 'share') {
       return segments[2].isEmpty ? null : segments[2];
     }
