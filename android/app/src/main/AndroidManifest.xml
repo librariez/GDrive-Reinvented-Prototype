@@ -45,6 +45,7 @@
                     android:pathPrefix="/share/"/>
                 <data android:pathPrefix="/test.github.io/share/"/>
                 <data android:pathPrefix="/hci.github.io/share/"/>
+                <data android:pathPrefix="/GDrive-Reinvented-Prototype/share/"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
