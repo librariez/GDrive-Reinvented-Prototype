@@ -29,7 +29,7 @@ class PickerFile {
 List<PickerFile> kSampleUploads() => [
   PickerFile.named('s0', 'Screenshot_213208.jpg', 2), // duplicate of seed
   PickerFile.named('s1', 'IMG_20261120_0845.jpg', 3),
-  PickerFile.named('s2', 'GROUP 5_BSCS_Final_Report_v3.docx', 4), // duplicate
+  PickerFile.named('s2', 'GROUP 8_BSCS_Final_Report_v3.docx', 4), // duplicate
   PickerFile.named('s3', 'HCI_Wireframe_v3.pdf', 9),
   PickerFile.named('s4', 'Budget.docx', 1),
   PickerFile.named('s5', 'Presentation_Final.docx', 18),
@@ -88,13 +88,22 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
     bool sameName(String a, String b) =>
         a.trim().toLowerCase() == b.trim().toLowerCase();
     bool nameTaken(String n) =>
-        state.findByName(n) != null || toQueue.any((q) => sameName(q.name, n));
+        state.findByName(n, parentFolderId: widget.destinationFolderId) !=
+            null ||
+        toQueue.any((q) => sameName(q.name, n));
 
     final seen = <String>{};
     var totalDupes = 0;
     for (final p in picked) {
       final k = p.name.trim().toLowerCase();
-      if (state.findByName(p.name) != null || !seen.add(k)) totalDupes++;
+      if (state.findByName(
+                p.name,
+                parentFolderId: widget.destinationFolderId,
+              ) !=
+              null ||
+          !seen.add(k)) {
+        totalDupes++;
+      }
     }
 
     var dupIndex = 0;
@@ -119,7 +128,10 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
           break;
 
         case DuplicateChoice.replace:
-          final existing = state.findByName(p.name);
+          final existing = state.findByName(
+            p.name,
+            parentFolderId: widget.destinationFolderId,
+          );
           if (existing != null) replaceIds.add(existing.id);
           toQueue.removeWhere((q) => sameName(q.name, p.name));
           toQueue.add(p);
@@ -128,7 +140,11 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
 
         case DuplicateChoice.rename:
           final suggestion = generateUniqueName(p.name, [
-            ...state.files.map((f) => f.name),
+            ...state.files
+                .where(
+                  (file) => file.parentFolderId == widget.destinationFolderId,
+                )
+                .map((file) => file.name),
             ...toQueue.map((q) => q.name),
           ]);
           final newName = await showDialog<String>(
@@ -285,48 +301,55 @@ class _CreateFileDialogState extends State<_CreateFileDialog> {
     final scheme = AppTheme.lightTheme.colorScheme;
     return AlertDialog(
       title: const Text('Create mock file'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _name,
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: 'File name (e.g. Notes.pdf)',
-              errorText: _nameErr,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _type,
-            decoration: const InputDecoration(
-              labelText: 'File type',
-              border: OutlineInputBorder(),
-            ),
-            items: const [
-              DropdownMenuItem(value: 'docs', child: Text('Docs')),
-              DropdownMenuItem(value: 'image', child: Text('Image')),
-              DropdownMenuItem(value: 'video', child: Text('Video')),
-              DropdownMenuItem(value: 'file', child: Text('File')),
-            ],
-            onChanged: (value) {
-              if (value != null) setState(() => _type = value);
-            },
-          ),
-          if (_type != 'folder') ...[
-            const SizedBox(height: 12),
+      content: SizedBox(
+        width: 320,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
             TextField(
-              controller: _size,
-              keyboardType: TextInputType.number,
+              controller: _name,
+              autofocus: true,
               decoration: InputDecoration(
-                labelText: 'Size in MB (150+ tests Storage full)',
-                errorText: _sizeErr,
+                labelText: 'File name (e.g. Notes.pdf)',
+                errorText: _nameErr,
+                errorMaxLines: 1,
+                helperText: ' ',
                 border: const OutlineInputBorder(),
               ),
             ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _type,
+              decoration: const InputDecoration(
+                labelText: 'File type',
+                border: OutlineInputBorder(),
+              ),
+              items: const [
+                DropdownMenuItem(value: 'docs', child: Text('Docs')),
+                DropdownMenuItem(value: 'image', child: Text('Image')),
+                DropdownMenuItem(value: 'video', child: Text('Video')),
+                DropdownMenuItem(value: 'file', child: Text('File')),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => _type = value);
+              },
+            ),
+            if (_type != 'folder') ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _size,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Size in MB (150+ tests Storage full)',
+                  errorText: _sizeErr,
+                  errorMaxLines: 1,
+                  helperText: ' ',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
       actions: [
         TextButton(

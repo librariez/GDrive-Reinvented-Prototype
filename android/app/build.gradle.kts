@@ -1,3 +1,6 @@
+import java.security.KeyStore
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -36,6 +39,49 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+}
+
+val generateDebugAssetLinks = tasks.register("generateDebugAssetLinks") {
+    val outputFile = rootProject.file("../.well-known/assetlinks.json")
+
+    doLast {
+        val debugSigning = android.signingConfigs.getByName("debug")
+        val keystoreFile = debugSigning.storeFile
+            ?: error("The Android debug signing keystore is not configured.")
+        val keyAlias = debugSigning.keyAlias
+            ?: error("The Android debug signing key alias is not configured.")
+        val keystorePassword = debugSigning.storePassword?.toCharArray()
+            ?: charArrayOf()
+        val keystore = KeyStore.getInstance(KeyStore.getDefaultType())
+        keystoreFile.inputStream().use { keystore.load(it, keystorePassword) }
+
+        val certificate = keystore.getCertificate(keyAlias)
+            ?: error("The Android debug signing certificate was not found.")
+        val fingerprint = MessageDigest.getInstance("SHA-256")
+            .digest(certificate.encoded)
+            .joinToString(":") { byte -> "%02X".format(byte.toInt() and 0xFF) }
+        val assetLinks = listOf(
+            mapOf(
+                "relation" to listOf("delegate_permission/common.handle_all_urls"),
+                "target" to mapOf(
+                    "namespace" to "android_app",
+                    "package_name" to android.defaultConfig.applicationId,
+                    "sha256_cert_fingerprints" to listOf(fingerprint),
+                ),
+            ),
+        )
+
+        outputFile.parentFile.mkdirs()
+        outputFile.writeText(
+            groovy.json.JsonOutput.prettyPrint(
+                groovy.json.JsonOutput.toJson(assetLinks),
+            ) + "\n",
+        )
+    }
+}
+
+tasks.matching { it.name == "assembleDebug" }.configureEach {
+    finalizedBy(generateDebugAssetLinks)
 }
 
 kotlin {

@@ -5,6 +5,7 @@ class MockFileItem {
     this.type = 'file',
     this.sizeMb = 1,
     this.isShared = false,
+    this.showInFiles = true,
     this.isRecent = false,
     this.isHidden = false,
     this.openedViaLink = false,
@@ -18,6 +19,7 @@ class MockFileItem {
   final String? parentFolderId;
 
   bool isShared;
+  bool showInFiles;
   bool isRecent;
   bool isHidden;
   bool openedViaLink;

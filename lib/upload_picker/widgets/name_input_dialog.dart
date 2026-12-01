@@ -55,18 +55,23 @@ class _NameInputDialogState extends State<NameInputDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        controller: _c,
-        autofocus: true,
-        decoration: InputDecoration(
-          labelText: widget.label,
-          errorText: _error,
-          border: const OutlineInputBorder(),
+      content: SizedBox(
+        width: 320,
+        child: TextField(
+          controller: _c,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: widget.label,
+            errorText: _error,
+            errorMaxLines: 1,
+            helperText: ' ',
+            border: const OutlineInputBorder(),
+          ),
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+          onSubmitted: (_) => _submit(),
         ),
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-        onSubmitted: (_) => _submit(),
       ),
       actions: [
         TextButton(

@@ -1,50 +1,101 @@
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../pages/link_preview_page.dart';
 import '../mockfile/app_state.dart';
 
-const kSampleLinkItemId = 'link-folder-1';
 const kSharedTabIndex = 1;
+const kSharedLinkScheme = 'gdrive-reinvent';
+const kSharedLinkHost = 'librariez.github.io';
+const kSharedLinkProjectPath = 'hci.github.io';
 
 String sharedLinkRouteFor(String itemId) =>
     '/share/${Uri.encodeComponent(itemId)}';
 
-Uri sharedLinkUriFor(String itemId, {Uri? baseUri}) =>
-    (baseUri ?? Uri.base).replace(fragment: sharedLinkRouteFor(itemId));
+Uri sharedLinkUriFor(String itemId) => Uri(
+  scheme: 'https',
+  host: kSharedLinkHost,
+  pathSegments: [kSharedLinkProjectPath, 'share', itemId],
+);
 
 String? sharedLinkItemIdFromRoute(String? routeName) {
   if (routeName == null) return null;
   final uri = Uri.tryParse(routeName);
   if (uri == null) return null;
 
+  if (uri.scheme == kSharedLinkScheme) {
+    final segments = uri.host == 'share'
+        ? ['share', ...uri.pathSegments]
+        : uri.host.isEmpty
+        ? uri.pathSegments
+        : const <String>[];
+    if (segments.length != 2 || segments.first != 'share') return null;
+    final itemId = segments.last;
+    return itemId.isEmpty ? null : itemId;
+  }
+
   final segments = uri.pathSegments;
+  if (uri.scheme == 'https' && uri.host == kSharedLinkHost) {
+    if (segments.length == 2 && segments[0] == 'share') {
+      return segments[1].isEmpty ? null : segments[1];
+    }
+    if (segments.length == 3 &&
+        (segments[0] == 'test.github.io' ||
+            segments[0] == kSharedLinkProjectPath) &&
+        segments[1] == 'share') {
+      return segments[2].isEmpty ? null : segments[2];
+    }
+  }
+
   if (segments.length != 2 || segments.first != 'share') return null;
   return segments.last.isEmpty ? null : segments.last;
 }
 
-Route<dynamic>? sharedLinkRoute(RouteSettings settings) {
-  final itemId = sharedLinkItemIdFromRoute(settings.name);
-  if (itemId == null) return null;
-
-  return MaterialPageRoute<void>(
-    settings: settings,
-    builder: (_) => LinkPreviewPage(itemId: itemId),
-  );
+void returnToShared(BuildContext context) {
+  context.read<AppState>().setTab(kSharedTabIndex);
+  final router = GoRouter.of(context);
+  if (router.canPop()) {
+    router.pop();
+  } else {
+    router.go('/');
+  }
 }
 
-Future<void> openSharedLink(
+Future<void> showSharedLinkDialog(
   BuildContext context, {
-  String itemId = kSampleLinkItemId,
+  required String itemId,
 }) async {
-  final state = context.read<AppState>();
+  final link = sharedLinkUriFor(itemId);
   final navigator = Navigator.of(context);
   final messenger = ScaffoldMessenger.of(context);
 
-  await navigator.pushNamed(sharedLinkRouteFor(itemId));
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Share link'),
+      content: SelectableText(link.toString()),
+      actions: [
+        TextButton(
+          onPressed: () async {
+            try {
+              await Clipboard.setData(ClipboardData(text: link.toString()));
+            } catch (error) {
+              messenger.showSnackBar(
+                SnackBar(content: Text('Could not copy link: $error')),
+              );
+              return;
+            }
 
-  state.setTab(kSharedTabIndex);
-  messenger
-    ..clearSnackBars()
-    ..showSnackBar(const SnackBar(content: Text('Added to Shared')));
+            if (!dialogContext.mounted) return;
+            navigator.pop();
+            messenger.showSnackBar(
+              const SnackBar(content: Text('Link copied')),
+            );
+          },
+          child: const Text('Copy link'),
+        ),
+      ],
+    ),
+  );
 }

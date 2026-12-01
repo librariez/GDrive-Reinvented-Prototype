@@ -8,7 +8,8 @@ class StorageBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = AppTheme.lightTheme.colorScheme;
+    final theme = AppTheme.lightTheme;
+    final scheme = theme.colorScheme;
     final state = context.watch<AppState>();
     final maxMb = state.maxStorageMb <= 0 ? 1 : state.maxStorageMb;
     final usedMb = state.usedStorageMb.clamp(0, maxMb).toDouble();
@@ -24,7 +25,10 @@ class StorageBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('${remainingMb.round()} Mb left'),
+          Text(
+            '${remainingMb.round()} Mb left',
+            style: theme.textTheme.bodySmall,
+          ),
           const SizedBox(height: 6),
           SizedBox(
             height: 12,

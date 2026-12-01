@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../flows/shared_link_flow.dart';
 import '../mockfile/app_state.dart';
 import '../mockfile/mock_file_item.dart';
 import '../mockfile/file_type_icon.dart';
@@ -40,7 +41,11 @@ Future<void> showItemActionsSheet(
   final state = context.read<AppState>();
   final theme = Theme.of(context);
   final isShared = source == MenuSource.shared;
+  final isHome = source == MenuSource.home;
   final scheme = AppTheme.lightTheme.colorScheme;
+  final sizeMb = item.type == 'folder'
+      ? state.folderSizeMb(item.id)
+      : item.sizeMb;
 
   return showModalBottomSheet<void>(
     context: context,
@@ -58,16 +63,27 @@ Future<void> showItemActionsSheet(
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodyLarge,
             ),
-            subtitle: Text(
-              '${item.sizeMb} MB',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+            subtitle: item.type == 'folder'
+                ? null
+                : Text(
+                    '$sizeMb MB',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
           ),
           const Divider(height: 1),
 
-          if (isShared)
+          if (item.type == 'folder')
+            ListTile(
+              leading: const Icon(Icons.link),
+              title: Text('Generate link', style: theme.textTheme.bodyMedium),
+              onTap: () async {
+                Navigator.pop(sheetContext);
+                await showSharedLinkDialog(context, itemId: item.id);
+              },
+            ),
+          if (isShared || isHome)
             ListTile(
               leading: const Icon(Icons.visibility_off_outlined),
               title: Text(
@@ -76,7 +92,11 @@ Future<void> showItemActionsSheet(
               ),
               onTap: () {
                 Navigator.pop(sheetContext);
-                state.hideFromShared(item.id);
+                if (isShared) {
+                  state.hideFromShared(item.id);
+                } else {
+                  state.removeFromRecents(item.id);
+                }
                 messenger.clearSnackBars();
                 late final Timer dismissTimer;
                 final snackBar = messenger.showSnackBar(
@@ -92,7 +112,11 @@ Future<void> showItemActionsSheet(
                       textColor: scheme.onSurfaceVariant,
                       onPressed: () {
                         dismissTimer.cancel();
-                        state.restoreToShared(item.id);
+                        if (isShared) {
+                          state.restoreToShared(item.id);
+                        } else {
+                          state.restoreToRecents(item.id);
+                        }
                       },
                     ),
                   ),
@@ -120,7 +144,7 @@ Future<void> showItemActionsSheet(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 8),
-                      Text('Size: ${item.sizeMb} MB'),
+                      Text('Size: $sizeMb MB'),
                       const SizedBox(height: 8),
                       Text('Created: ${_formatDateTime(DateTime.now())}'),
                     ],
@@ -147,13 +171,14 @@ Future<void> showItemActionsSheet(
                   color: theme.colorScheme.error,
                 ),
               ),
-              subtitle: Text('Free ${item.sizeMb} MB'),
+              subtitle: item.type == 'folder' ? null : Text('Free $sizeMb MB'),
               onTap: () {
                 Navigator.pop(sheetContext);
-                final originalIndex = state.files.indexWhere(
-                  (file) => file.id == item.id,
+                final deletedFiles = state.deleteFile(item.id);
+                final freedStorageMb = deletedFiles.fold<int>(
+                  0,
+                  (sum, snapshot) => sum + snapshot.item.sizeMb,
                 );
-                state.deleteFile(item.id);
                 messenger.clearSnackBars();
                 late final Timer dismissTimer;
                 final snackBar = messenger.showSnackBar(
@@ -161,7 +186,9 @@ Future<void> showItemActionsSheet(
                     backgroundColor: scheme.surfaceContainer,
                     duration: const Duration(milliseconds: 2500),
                     content: Text(
-                      'Deleted "${item.name}" (${item.sizeMb} MB freed)',
+                      item.type == 'folder'
+                          ? 'Deleted "${item.name}"'
+                          : 'Deleted "${item.name}" ($freedStorageMb MB freed)',
                       style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
                     action: SnackBarAction(
@@ -169,10 +196,7 @@ Future<void> showItemActionsSheet(
                       textColor: scheme.onSurfaceVariant,
                       onPressed: () {
                         dismissTimer.cancel();
-                        state.restoreDeletedFile(
-                          item,
-                          originalIndex < 0 ? 0 : originalIndex,
-                        );
+                        state.restoreDeletedFiles(deletedFiles);
                       },
                     ),
                   ),

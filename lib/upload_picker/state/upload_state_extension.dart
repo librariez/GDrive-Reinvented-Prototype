@@ -2,10 +2,13 @@ import '../../mockfile/app_state.dart';
 import '../../mockfile/mock_file_item.dart';
 
 extension UploadPickerAppState on AppState {
-  MockFileItem? findByName(String name) {
+  MockFileItem? findByName(String name, {String? parentFolderId}) {
     final key = name.trim().toLowerCase();
     for (final f in files) {
-      if (f.name.trim().toLowerCase() == key) return f;
+      if (f.parentFolderId == parentFolderId &&
+          f.name.trim().toLowerCase() == key) {
+        return f;
+      }
     }
     return null;
   }

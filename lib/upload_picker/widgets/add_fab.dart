@@ -71,7 +71,9 @@ class AddFab extends StatelessWidget {
         label: 'Folder name',
         initialValue: generateUniqueName(
           'Untitled folder',
-          state.files.map((f) => f.name),
+          state.files
+              .where((file) => file.parentFolderId == null)
+              .map((file) => file.name),
         ),
         confirmText: 'Create',
         validator: (v) {
