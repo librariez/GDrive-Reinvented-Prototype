@@ -1,12 +1,14 @@
 [
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "com.example.gdrive_reinvent",
-      "sha256_cert_fingerprints": [
-        "64:51:61:B0:6B:A2:DF:7E:33:20:C2:CD:2B:31:2C:21:67:D5:DC:17:BD:33:A4:00:0D:B1:8C:64:5A:40:4E:CA"
-      ]
+    {
+        "relation": [
+            "delegate_permission/common.handle_all_urls"
+        ],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "com.example.gdrive_reinvent",
+            "sha256_cert_fingerprints": [
+                "64:51:61:B0:6B:A2:DF:7E:33:20:C2:CD:2B:31:2C:21:67:D5:DC:17:BD:33:A4:00:0D:B1:8C:64:5A:40:4E:CA"
+            ]
+        }
     }
-  }
 ]
