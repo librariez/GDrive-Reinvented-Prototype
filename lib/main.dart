@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +10,7 @@ import 'mockfile/app_state.dart';
 import 'pages/documentation.dart';
 import 'pages/files.dart';
 import 'pages/home.dart';
+import 'pages/link_preview_page.dart';
 import 'pages/shared.dart';
 import 'pages/uploads.dart';
 import 'services/feedback_sound.dart';
@@ -17,31 +22,100 @@ import 'widgets/upload_feedback_listener.dart';
 import 'widgets/upload_queue_banner.dart';
 import 'widgets/upload_status_banner.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   FeedbackSound.initialize();
+  final appLinks = AppLinks();
+  final initialLink = await appLinks.getInitialLink();
   runApp(
-    ChangeNotifierProvider(create: (_) => AppState(), child: const GDrive()),
+    ChangeNotifierProvider(
+      create: (_) => AppState(),
+      child: GDrive(appLinks: appLinks, initialLink: initialLink),
+    ),
   );
 }
 
-class GDrive extends StatelessWidget {
-  const GDrive({super.key});
+class GDrive extends StatefulWidget {
+  const GDrive({super.key, this.appLinks, this.initialLink});
 
+  final AppLinks? appLinks;
+  final Uri? initialLink;
   static final _navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  State<GDrive> createState() => _GDriveState();
+}
+
+class _GDriveState extends State<GDrive> {
+  late final GoRouter _router;
+  StreamSubscription<Uri>? _linkSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    final initialItemId = sharedLinkItemIdFromRoute(
+      widget.initialLink?.toString(),
+    );
+    _router = GoRouter(
+      navigatorKey: GDrive._navigatorKey,
+      initialLocation: initialItemId == null
+          ? '/'
+          : sharedLinkRouteFor(initialItemId),
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const Page()),
+        GoRoute(
+          path: '/share/:itemId',
+          builder: (_, state) =>
+              LinkPreviewPage(itemId: state.pathParameters['itemId']!),
+        ),
+      ],
+    );
+
+    final appLinks = widget.appLinks;
+    if (appLinks != null) {
+      _linkSubscription = appLinks.uriLinkStream.listen(
+        _handleIncomingLink,
+        onError: _reportLinkError,
+      );
+    }
+  }
+
+  void _handleIncomingLink(Uri uri) {
+    final itemId = sharedLinkItemIdFromRoute(uri.toString());
+    if (itemId != null) {
+      _router.go(sharedLinkRouteFor(itemId));
+    }
+  }
+
+  void _reportLinkError(Object error, StackTrace stackTrace) {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stackTrace,
+        library: 'app_links',
+        context: ErrorDescription('while processing an incoming deep link'),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _linkSubscription?.cancel();
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final showDemoButton = context.watch<AppState>().showDemoButton;
 
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'Gdrive Reinvented',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      navigatorKey: _navigatorKey,
-      onGenerateRoute: sharedLinkRoute,
-      home: const Page(),
+      routerConfig: _router,
       builder: (_, child) => _DemoButtonOverlay(
-        navigatorKey: _navigatorKey,
+        navigatorKey: GDrive._navigatorKey,
         enabled: showDemoButton,
         child: child ?? const SizedBox.shrink(),
       ),
@@ -150,8 +224,9 @@ class Page extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final appTheme = AppTheme.lightTheme;
+    final scheme = appTheme.colorScheme;
+    final textTheme = appTheme.textTheme;
     final isGrid = state.isGridView;
     final showHorizontalBar =
         state.visibleQueueItems.isNotEmpty ||
@@ -279,94 +354,115 @@ class Page extends StatelessWidget {
           ],
         ),
         drawer: Drawer(
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              const ListTile(
-                title: Row(
-                  children: [
-                    Text(
-                      'G',
-                      style: TextStyle(
-                        color: Color(0xFF4285F4),
-                        fontWeight: FontWeight.w200,
-                      ),
-                    ),
-                    Text(
-                      'o',
-                      style: TextStyle(
-                        color: Color(0xFFEA4335),
-                        fontWeight: FontWeight.w200,
-                      ),
-                    ),
-                    Text(
-                      'o',
-                      style: TextStyle(
-                        color: Color(0xFFFBBC05),
-                        fontWeight: FontWeight.w200,
-                      ),
-                    ),
-                    Text(
-                      'g',
-                      style: TextStyle(
-                        color: Color(0xFF4285F4),
-                        fontWeight: FontWeight.w200,
-                      ),
-                    ),
-                    Text(
-                      'l',
-                      style: TextStyle(
-                        color: Color(0xFF34A853),
-                        fontWeight: FontWeight.w200,
-                      ),
-                    ),
-                    Text(
-                      'e',
-                      style: TextStyle(
-                        color: Color(0xFFEA4335),
-                        fontWeight: FontWeight.w200,
-                      ),
-                    ),
-                    Text(' Drive'),
-                  ],
-                ),
+          child: ListTileTheme(
+            data: ListTileThemeData(
+              iconColor: scheme.onSurface,
+              textColor: scheme.onSurface,
+              titleTextStyle: textTheme.bodyMedium,
+            ),
+            child: SwitchTheme(
+              data: SwitchThemeData(
+                thumbColor: WidgetStateProperty.resolveWith((states) {
+                  return states.contains(WidgetState.selected)
+                      ? scheme.onPrimary
+                      : scheme.onSurfaceVariant;
+                }),
+                trackColor: WidgetStateProperty.resolveWith((states) {
+                  return states.contains(WidgetState.selected)
+                      ? scheme.primary
+                      : scheme.secondaryContainer;
+                }),
               ),
-              const Divider(color: Color(0xFF18171C)),
-              ListTile(
-                leading: const Icon(Icons.upload),
-                title: const Text('Uploads'),
-                onTap: () {
-                  Navigator.pop(context);
-                  openUploadsPage();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.menu_book_outlined),
-                title: const Text('Documentation and FAQs'),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const DocumentationPage(),
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  const ListTile(
+                    title: Row(
+                      children: [
+                        Text(
+                          'G',
+                          style: TextStyle(
+                            color: Color(0xFF4285F4),
+                            fontWeight: FontWeight.w200,
+                          ),
+                        ),
+                        Text(
+                          'o',
+                          style: TextStyle(
+                            color: Color(0xFFEA4335),
+                            fontWeight: FontWeight.w200,
+                          ),
+                        ),
+                        Text(
+                          'o',
+                          style: TextStyle(
+                            color: Color(0xFFFBBC05),
+                            fontWeight: FontWeight.w200,
+                          ),
+                        ),
+                        Text(
+                          'g',
+                          style: TextStyle(
+                            color: Color(0xFF4285F4),
+                            fontWeight: FontWeight.w200,
+                          ),
+                        ),
+                        Text(
+                          'l',
+                          style: TextStyle(
+                            color: Color(0xFF34A853),
+                            fontWeight: FontWeight.w200,
+                          ),
+                        ),
+                        Text(
+                          'e',
+                          style: TextStyle(
+                            color: Color(0xFFEA4335),
+                            fontWeight: FontWeight.w200,
+                          ),
+                        ),
+                        Text(' Drive'),
+                      ],
                     ),
-                  );
-                },
+                  ),
+                  Divider(color: scheme.outlineVariant),
+                  ListTile(
+                    leading: const Icon(Icons.upload),
+                    title: const Text('Uploads'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      openUploadsPage();
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.menu_book_outlined),
+                    title: const Text('Documentation and FAQs'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const DocumentationPage(),
+                        ),
+                      );
+                    },
+                  ),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.volume_up_outlined),
+                    title: const Text('Audio cue'),
+                    value: state.audioCueEnabled,
+                    onChanged: state.setAudioCue,
+                  ),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.tune),
+                    title: const Text('Demo button'),
+                    value: state.showDemoButton,
+                    onChanged: state.setShowDemoButton,
+                  ),
+                  const StorageBar(),
+                ],
               ),
-              SwitchListTile(
-                secondary: const Icon(Icons.volume_up_outlined),
-                title: const Text('Audio cue'),
-                value: state.audioCueEnabled,
-                onChanged: state.setAudioCue,
-              ),
-              SwitchListTile(
-                secondary: const Icon(Icons.tune),
-                title: const Text('Demo button'),
-                value: state.showDemoButton,
-                onChanged: state.setShowDemoButton,
-              ),
-              const StorageBar(),
-            ],
+            ),
           ),
         ),
         floatingActionButton: AddFab(),

@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:gdrive_reinvent/mockfile/app_state.dart';
+import 'package:gdrive_reinvent/mockfile/mock_file_item.dart';
 import 'package:gdrive_reinvent/pages/files.dart';
 import 'package:gdrive_reinvent/pages/folder_simulation_page.dart';
 import 'package:gdrive_reinvent/pages/home.dart';
 import 'package:gdrive_reinvent/upload_picker/screens/upload_picker_screen.dart';
+import 'package:gdrive_reinvent/upload_picker/state/upload_state_extension.dart';
 import 'package:gdrive_reinvent/upload_picker/widgets/add_fab.dart';
 import 'package:gdrive_reinvent/widgets/file_gesture_detector.dart';
 import 'package:gdrive_reinvent/widgets/upload_queue_banner.dart';
@@ -176,6 +178,54 @@ void main() {
     state.dispose();
   });
 
+  test('file name lookup is scoped to the parent folder', () {
+    final state = AppState();
+
+    expect(
+      state.findByName(
+        'Screenshot_213208.jpg',
+        parentFolderId: 'link-folder-1',
+      ),
+      isNotNull,
+    );
+    expect(state.findByName('Screenshot_213208.jpg'), isNull);
+    expect(
+      state.findByName(
+        'Screenshot_213208.jpg',
+        parentFolderId: 'link-folder-2',
+      ),
+      isNull,
+    );
+
+    state.dispose();
+  });
+
+  testWidgets('picker allows a name that exists only in another folder', (
+    tester,
+  ) async {
+    final state = AppState()..setAudioCue(false);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(
+          home: UploadPickerScreen(destinationFolderId: 'link-folder-2'),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Screenshot_213208.jpg'));
+    await tester.pump();
+    await tester.tap(find.text('Select (1)'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(state.uploadQueue.single.fileName, 'Screenshot_213208.jpg');
+    expect(state.uploadQueue.single.parentFolderId, 'link-folder-2');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
+
   testWidgets('file page sorts folders first and all names alphabetically', (
     tester,
   ) async {
@@ -194,12 +244,98 @@ void main() {
     expect(names, [
       'Capstone_Photos',
       'Z_Photos',
-      'GROUP 5_BSCS_Final_Report_v3.docx',
+      'GROUP 8_BSCS_Final_Report_v3.docx',
       'Lecture_Notes.pdf',
       'Project_Video_Final.mp4',
       'Thesis_Draft_Chapter_1.docx',
     ]);
 
+    state.dispose();
+  });
+
+  testWidgets('folders show total size and deletion removes their contents', (
+    tester,
+  ) async {
+    final state = AppState()..setAudioCue(false);
+    final folder = state.files.firstWhere(
+      (item) => item.name == 'Capstone_Photos',
+    );
+    final nestedFolder = MockFileItem(
+      id: 'nested-folder',
+      name: 'Nested',
+      type: 'folder',
+      sizeMb: 0,
+      parentFolderId: folder.id,
+    );
+    state.files.add(nestedFolder);
+    state.addFile(
+      name: 'Nested file.pdf',
+      type: 'file',
+      sizeMb: 5,
+      isShared: false,
+      parentFolderId: nestedFolder.id,
+    );
+    final originalStorageMb = state.usedStorageMb;
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(home: Scaffold(body: FilePage())),
+      ),
+    );
+
+    expect(find.text('7 MB'), findsNothing);
+    state.setGridView(true);
+    await tester.pumpAndSettle();
+    expect(find.text('7 MB'), findsNothing);
+    state.setGridView(false);
+    await tester.pumpAndSettle();
+
+    final folderCard = find.ancestor(
+      of: find.text(folder.name),
+      matching: find.byType(FileGestureDetector),
+    );
+    await tester.tap(
+      find.descendant(of: folderCard, matching: find.byIcon(Icons.more_vert)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('7 MB'), findsNothing);
+    await tester.tap(find.text('View information'));
+    await tester.pumpAndSettle();
+    expect(find.text('Size: 7 MB'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('7 MB'), findsNothing);
+
+    await tester.tap(
+      find.descendant(of: folderCard, matching: find.byIcon(Icons.more_vert)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Deleted "Capstone_Photos"'), findsOneWidget);
+
+    expect(state.files.any((item) => item.id == folder.id), isFalse);
+    expect(state.files.any((item) => item.id == nestedFolder.id), isFalse);
+    expect(
+      state.files.any((item) => item.name == 'Screenshot_213208.jpg'),
+      isFalse,
+    );
+    expect(state.files.any((item) => item.name == 'Nested file.pdf'), isFalse);
+    expect(state.usedStorageMb, originalStorageMb - 7);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(state.files.any((item) => item.id == folder.id), isTrue);
+    expect(state.files.any((item) => item.id == nestedFolder.id), isTrue);
+    expect(
+      state.files.any((item) => item.name == 'Screenshot_213208.jpg'),
+      isTrue,
+    );
+    expect(state.files.any((item) => item.name == 'Nested file.pdf'), isTrue);
+    expect(state.usedStorageMb, originalStorageMb);
+
+    await tester.pumpWidget(const SizedBox.shrink());
     state.dispose();
   });
 }

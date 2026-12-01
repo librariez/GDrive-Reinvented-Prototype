@@ -4,10 +4,52 @@ import 'package:provider/provider.dart';
 
 import 'package:gdrive_reinvent/main.dart' as app;
 import 'package:gdrive_reinvent/mockfile/app_state.dart';
+import 'package:gdrive_reinvent/theme/app_theme.dart';
 import 'package:gdrive_reinvent/widgets/demo_button.dart';
 import 'package:gdrive_reinvent/widgets/storage_bar.dart';
 
 void main() {
+  testWidgets('sidebar uses AppTheme colors and typography', (tester) async {
+    final state = AppState()..setShowDemoButton(false);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const app.GDrive(),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+
+    final theme = AppTheme.lightTheme;
+    final drawerContext = tester.element(find.byType(Drawer));
+    expect(
+      Theme.of(drawerContext).drawerTheme.backgroundColor,
+      theme.colorScheme.surfaceContainer,
+    );
+
+    final listTileTheme = tester
+        .widgetList<ListTileTheme>(find.byType(ListTileTheme))
+        .firstWhere(
+          (tileTheme) =>
+              tileTheme.data.titleTextStyle == theme.textTheme.bodyMedium,
+        );
+    expect(listTileTheme.data.iconColor, theme.colorScheme.onSurface);
+    expect(listTileTheme.data.textColor, theme.colorScheme.onSurface);
+    expect(listTileTheme.data.titleTextStyle, theme.textTheme.bodyMedium);
+
+    final googleLetter = tester.widget<Text>(find.text('G'));
+    expect(googleLetter.style?.color, const Color(0xFF4285F4));
+    expect(tester.widget<Text>(find.text(' Drive')).style, isNull);
+    expect(
+      tester.widget<Text>(find.textContaining('Mb left')).style,
+      theme.textTheme.bodySmall,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
+
   testWidgets(
     'demo control stays above the app without layout or hero errors',
     (tester) async {

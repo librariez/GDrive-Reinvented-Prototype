@@ -71,7 +71,11 @@ class FileGestureDetector extends StatelessWidget {
           );
         },
         onLongPress: onMore,
-        child: FileCard(item: item, isGridView: isGridView, onMore: onMore),
+        child: FileCard(
+          item: item,
+          isGridView: isGridView,
+          onMore: onMore,
+        ),
       ),
     );
   }

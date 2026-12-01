@@ -59,6 +59,13 @@ class UploadItem {
       status == UploadStatus.failed;
 }
 
+class DeletedFileSnapshot {
+  const DeletedFileSnapshot({required this.item, required this.index});
+
+  final MockFileItem item;
+  final int index;
+}
+
 class AppState extends ChangeNotifier {
   static const maxUploadHistoryItems = 20;
 
@@ -124,7 +131,7 @@ class AppState extends ChangeNotifier {
   static List<MockFileItem> _seed() => [
     MockFileItem(
       id: '1',
-      name: 'GROUP 5_BSCS_Final_Report_v3.docx',
+      name: 'GROUP 8_BSCS_Final_Report_v3.docx',
       type: 'docs',
       sizeMb: 4,
       isShared: true,
@@ -211,6 +218,36 @@ class AppState extends ChangeNotifier {
     return index == -1 ? null : files[index];
   }
 
+  int folderSizeMb(String folderId) {
+    final contents = _folderContents(folderId);
+    return files
+        .where(
+          (item) => contents.contains(item.id) && item.type != 'folder',
+        )
+        .fold<int>(0, (sum, item) => sum + item.sizeMb);
+  }
+
+  Set<String> _folderContents(String folderId) {
+    final contents = <String>{};
+    final folderIds = <String>{folderId};
+    var foundNestedFolder = true;
+
+    while (foundNestedFolder) {
+      foundNestedFolder = false;
+      for (final item in files) {
+        if (item.parentFolderId != null &&
+            folderIds.contains(item.parentFolderId)) {
+          contents.add(item.id);
+          if (item.type == 'folder' && folderIds.add(item.id)) {
+            foundNestedFolder = true;
+          }
+        }
+      }
+    }
+
+    return contents;
+  }
+
   void addSharedFile({
     required String name,
     required String type,
@@ -286,20 +323,52 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void deleteFile(String id) {
+  List<DeletedFileSnapshot> deleteFile(String id) {
     final index = files.indexWhere((item) => item.id == id);
-    if (index == -1) return;
+    if (index == -1) return [];
 
-    final removed = files.removeAt(index);
-    usedStorageMb = (usedStorageMb - removed.sizeMb).clamp(0, maxStorageMb);
+    final item = files[index];
+    final idsToDelete = <String>{id};
+    if (item.type == 'folder') {
+      idsToDelete.addAll(_folderContents(id));
+    }
+
+    final deleted = <DeletedFileSnapshot>[
+      for (var itemIndex = 0; itemIndex < files.length; itemIndex++)
+        if (idsToDelete.contains(files[itemIndex].id))
+          DeletedFileSnapshot(item: files[itemIndex], index: itemIndex),
+    ];
+    final deletedSizeMb = deleted.fold<int>(
+      0,
+      (sum, snapshot) => sum + snapshot.item.sizeMb,
+    );
+    files.removeWhere((file) => idsToDelete.contains(file.id));
+    usedStorageMb = (usedStorageMb - deletedSizeMb).clamp(0, maxStorageMb);
     notifyListeners();
+    return deleted;
   }
 
   void restoreDeletedFile(MockFileItem item, int index) {
-    if (files.any((file) => file.id == item.id)) return;
-    final safeIndex = index.clamp(0, files.length).toInt();
-    files.insert(safeIndex, item);
-    usedStorageMb = (usedStorageMb + item.sizeMb).clamp(0, maxStorageMb);
+    restoreDeletedFiles([DeletedFileSnapshot(item: item, index: index)]);
+  }
+
+  void restoreDeletedFiles(List<DeletedFileSnapshot> deletedFiles) {
+    final existingIds = files.map((file) => file.id).toSet();
+    final itemsToRestore =
+        deletedFiles
+            .where((snapshot) => existingIds.add(snapshot.item.id))
+            .toList()
+          ..sort((a, b) => a.index.compareTo(b.index));
+    if (itemsToRestore.isEmpty) return;
+
+    for (final snapshot in itemsToRestore) {
+      final safeIndex = snapshot.index.clamp(0, files.length).toInt();
+      files.insert(safeIndex, snapshot.item);
+      usedStorageMb = (usedStorageMb + snapshot.item.sizeMb).clamp(
+        0,
+        maxStorageMb,
+      );
+    }
     notifyListeners();
   }
 
