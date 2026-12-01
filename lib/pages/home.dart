@@ -11,7 +11,15 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final items = state.recentItems.take(10).toList();
+    final seenNames = <String>{};
+    final items = state.recentItems
+        .where((item) {
+          final name = item.name.trim().toLowerCase();
+          final key = item.type == 'folder' ? 'folder:$name' : 'file:$name';
+          return seenNames.add(key);
+        })
+        .take(10)
+        .toList();
 
     return CleanupItemList(
       items: items,

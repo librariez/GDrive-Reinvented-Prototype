@@ -83,20 +83,37 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
     final picked = _samples.where((f) => _selected.contains(f.id)).toList();
     final toQueue = <PickerFile>[];
     final replaceIds = <String>[];
-    var renamed = 0, replaced = 0, kept = 0;
+    final replacementParentFolderIds = <String, String?>{};
+    final replacementNames = <String>{};
+    var renamed = 0, kept = 0;
 
-    bool sameName(String a, String b) =>
-        a.trim().toLowerCase() == b.trim().toLowerCase();
+    String nameKey(String name) => name.trim().toLowerCase();
+    bool sameName(String a, String b) => nameKey(a) == nameKey(b);
     bool nameTaken(String n) =>
+        state.findAnyFileByName(n) != null ||
         state.findByName(n, parentFolderId: widget.destinationFolderId) !=
             null ||
         toQueue.any((q) => sameName(q.name, n));
 
+    void keepExisting(String name) {
+      toQueue.removeWhere((queued) => sameName(queued.name, name));
+      final existing =
+          state.findAnyFileByName(name) ??
+          state.findByName(name, parentFolderId: widget.destinationFolderId);
+      if (existing != null) {
+        replaceIds.removeWhere((id) => id == existing.id);
+      }
+      replacementParentFolderIds.remove(nameKey(name));
+      replacementNames.remove(nameKey(name));
+      kept++;
+    }
+
     final seen = <String>{};
     var totalDupes = 0;
     for (final p in picked) {
-      final k = p.name.trim().toLowerCase();
-      if (state.findByName(
+      final k = nameKey(p.name);
+      if (state.findAnyFileByName(p.name) != null ||
+          state.findByName(
                 p.name,
                 parentFolderId: widget.destinationFolderId,
               ) !=
@@ -124,27 +141,29 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
 
       switch (choice ?? DuplicateChoice.keep) {
         case DuplicateChoice.keep:
-          kept++;
+          keepExisting(p.name);
           break;
 
         case DuplicateChoice.replace:
-          final existing = state.findByName(
-            p.name,
-            parentFolderId: widget.destinationFolderId,
-          );
-          if (existing != null) replaceIds.add(existing.id);
+          final existing =
+              state.findAnyFileByName(p.name) ??
+              state.findByName(
+                p.name,
+                parentFolderId: widget.destinationFolderId,
+              );
+          if (existing != null) {
+            replaceIds.add(existing.id);
+            replacementParentFolderIds[nameKey(p.name)] =
+                existing.parentFolderId;
+          }
           toQueue.removeWhere((q) => sameName(q.name, p.name));
           toQueue.add(p);
-          replaced++;
+          replacementNames.add(nameKey(p.name));
           break;
 
         case DuplicateChoice.rename:
           final suggestion = generateUniqueName(p.name, [
-            ...state.files
-                .where(
-                  (file) => file.parentFolderId == widget.destinationFolderId,
-                )
-                .map((file) => file.name),
+            ...state.files.map((file) => file.name),
             ...toQueue.map((q) => q.name),
           ]);
           final newName = await showDialog<String>(
@@ -164,7 +183,7 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
           );
           if (!mounted) return;
           if (newName == null) {
-            kept++;
+            keepExisting(p.name);
           } else {
             toQueue.add(p.withName(newName));
             renamed++;
@@ -182,7 +201,10 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
           fileName: file.name,
           sizeMb: file.sizeMb,
           fileType: file.type,
-          parentFolderId: widget.destinationFolderId,
+          parentFolderId:
+              replacementParentFolderIds.containsKey(nameKey(file.name))
+              ? replacementParentFolderIds[nameKey(file.name)]
+              : widget.destinationFolderId,
         );
       }
     }
@@ -190,7 +212,7 @@ class _UploadPickerScreenState extends State<UploadPickerScreen> {
     final parts = <String>[
       if (toQueue.isNotEmpty) '${toQueue.length} queued for upload',
       if (renamed > 0) '$renamed renamed',
-      if (replaced > 0) '$replaced replaced',
+      if (replacementNames.isNotEmpty) '${replacementNames.length} replaced',
       if (kept > 0) '$kept kept existing',
     ];
     messenger.showSnackBar(
